@@ -4,6 +4,7 @@
   "description": "BGP – The Autonomous Network: 3D WebGL ISP NOC & Multi-Vendor BGP Routing Game (Local Edition)",
   "main": "server.js",
   "scripts": {
+    "build": "NODE_PATH=/home/antigravity/node_modules /home/antigravity/node_modules/.bin/esbuild src/main.js --bundle --minify --format=esm --outfile=public/dist/game.bundle.js",
     "start": "node server.js"
   },
   "engines": {
