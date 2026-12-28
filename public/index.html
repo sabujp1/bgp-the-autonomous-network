@@ -89,12 +89,24 @@
         </div>
       </div>
 
+      <!-- Online Engineer Account Bar -->
+      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs">
+          <div id="menu-account-title" class="font-extrabold">👤 Playing as Guest (Local Save)</div>
+          <div id="menu-account-sub" class="text-[var(--muted-foreground)]">Create a free account to save progress across devices &amp; join the real Global Leaderboard!</div>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-menu-auth" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold">Create Account / Sign In</button>
+          <button id="btn-menu-logout" class="hidden px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-bold">Sign Out</button>
+        </div>
+      </div>
+
       <!-- Primary Menu Actions -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button id="btn-menu-play" class="py-3 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold text-sm shadow hover:opacity-95">▶ Enter 3D NOC &amp; Start Campaign</button>
         <button id="btn-menu-missions" class="py-3 px-4 rounded-xl border border-[var(--border)] bg-[var(--background)] font-extrabold text-sm hover:border-[var(--primary)]">🗺️ Mission Select (15 Levels)</button>
         <button id="btn-menu-sandbox" class="py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold text-xs hover:border-[var(--primary)]">🌐 Open Global 3D BGP Sandbox</button>
-        <button id="btn-menu-leaderboard" class="py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold text-xs hover:border-[var(--primary)]">🏆 Certifications, Badges &amp; Leaderboard</button>
+        <button id="btn-menu-leaderboard" class="py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold text-xs hover:border-[var(--primary)]">🏆 Real Global Leaderboard &amp; Certs</button>
       </div>
 
       <!-- Quick Controls & Settings Summary -->
@@ -243,6 +255,7 @@
           <span class="text-xs text-[var(--muted-foreground)]">·</span>
           <span id="hud-diff" class="text-xs font-bold uppercase">Beginner</span>
         </div>
+        <button id="btn-hud-auth" class="px-2.5 py-1.5 rounded-lg border border-[var(--primary)]/50 bg-[var(--primary)]/10 text-[var(--primary)] text-xs font-extrabold">👤 Sign In</button>
         <button id="btn-hud-pause" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-bold">⚙️</button>
       </div>
     </header>
@@ -411,11 +424,20 @@
       <div id="missions-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- SCREEN 3: CERTIFICATIONS, ACHIEVEMENTS & LEADERBOARD -->
+    <!-- SCREEN 3: CERTIFICATIONS, ACHIEVEMENTS & REAL GLOBAL LEADERBOARD -->
     <section id="screen-leaderboard" class="scr-panel hidden space-y-3">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
         <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 overflow-x-auto">
-          <h2 class="text-base font-black">🏆 Global ISP Engineer Leaderboard</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-black">🏆 Live Global ISP Engineer Leaderboard</h2>
+              <p id="lb-global-stats" class="text-xs text-[var(--muted-foreground)]">Loading live rankings from server...</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-lb-auth" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold">👤 Create Account / Sign In</button>
+              <button id="btn-lb-refresh" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-bold">↻ Refresh</button>
+            </div>
+          </div>
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
@@ -433,6 +455,37 @@
         </div>
       </div>
     </section>
+
+    <!-- ACCOUNT REGISTER / LOGIN MODAL -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="max-w-md w-full bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 space-y-4 shadow-2xl fade-up">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-black">👤 Engineer Account</h2>
+          <button id="btn-auth-close" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-bold">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <button type="button" data-amode="register" class="amode-btn py-1.5 rounded-md text-xs font-extrabold bg-[var(--card)] text-[var(--primary)]">Create Account</button>
+          <button type="button" data-amode="login" class="amode-btn py-1.5 rounded-md text-xs font-extrabold text-[var(--muted-foreground)]">Sign In</button>
+        </div>
+        <form id="auth-form" class="space-y-3 text-xs">
+          <label class="block space-y-1">
+            <span class="font-bold">Username (3–24 chars)</span>
+            <input id="auth-username" type="text" required minlength="3" maxlength="24" autocomplete="username" placeholder="e.g. bgp_master" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          </label>
+          <label id="auth-display-wrap" class="block space-y-1">
+            <span class="font-bold">Display Name / Callsign</span>
+            <input id="auth-display" type="text" maxlength="28" placeholder="Shown on Global Leaderboard" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          </label>
+          <label class="block space-y-1">
+            <span class="font-bold">Password (min 4 chars)</span>
+            <input id="auth-password" type="password" required minlength="4" autocomplete="current-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          </label>
+          <div id="auth-error" class="hidden p-2 rounded-lg bg-[var(--error)]/15 text-[var(--error)] font-bold"></div>
+          <button id="btn-auth-submit" type="submit" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold text-xs">Create Account &amp; Join Leaderboard</button>
+        </form>
+        <p class="text-xs text-[var(--muted-foreground)]">Your current campaign missions, quizzes, and XP automatically sync when you create an account!</p>
+      </div>
+    </div>
 
     <div id="toasts" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
   </div>
@@ -2148,7 +2201,32 @@
     } catch {}
     return { name: 'NOC_Engineer', diff: 'beginner', score: 0, streak: 0, curNum: 1, done: [], quizDone: {}, quizAns: {} };
   })();
-  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
+  let currentUser = null;
+  let syncTimer = null;
+  const persist = () => {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    if (currentUser && location.protocol.startsWith('http')) {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        fetch('/api/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            displayName: save.name,
+            diff: save.diff,
+            score: save.score,
+            streak: save.streak,
+            curNum: save.curNum,
+            done: save.done,
+            quizDone: save.quizDone,
+            quizAns: save.quizAns,
+          }),
+        }).then((r) => r.ok ? r.json() : null).then((d) => {
+          if (d?.user) currentUser = d.user;
+        }).catch(() => {});
+      }, 250);
+    }
+  };
 
   let world = null, curMission = MISSIONS[0], sim = null, selRouter = 'R1', curVendor = 'cisco';
   let cliHistory = {}, mState = { fsRules: [], fsStats: null, won: false }, timerInt = null, secsLeft = 0;
@@ -2510,10 +2588,52 @@
     g.querySelectorAll('.m-play').forEach((b) => b.addEventListener('click', () => { SFX.click(); loadMission(Number(b.dataset.m), true); switchScreen('game'); }));
   }
 
-  function renderLeaderboard() {
-    const me = { name: save.name, cert: getTitle(save.done.length), missions: save.done.length, score: save.score, me: true };
-    const rows = [...RIVALS, me].sort((a, b) => b.score - a.score);
-    document.getElementById('lb-rows').innerHTML = rows.map((r, i) => `<tr class="border-b border-[var(--border)] ${r.me?'bg-[var(--primary)]/10 font-extrabold':''}"><td class="py-2 px-2">${i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`}</td><td class="py-2 px-2">${esc(r.name)}${r.me?' (You)':''}</td><td class="py-2 px-2">${esc(r.cert)}</td><td class="py-2 px-2">${r.missions}/15</td><td class="py-2 px-2 font-black tabular-nums">${r.score.toLocaleString()}</td></tr>`).join('');
+  function updateAuthUI() {
+    const hudBtn = document.getElementById('btn-hud-auth');
+    const menuTitle = document.getElementById('menu-account-title');
+    const menuSub = document.getElementById('menu-account-sub');
+    const menuAuth = document.getElementById('btn-menu-auth');
+    const menuOut = document.getElementById('btn-menu-logout');
+    const lbAuth = document.getElementById('btn-lb-auth');
+    if (currentUser) {
+      hudBtn.textContent = `👤 @${currentUser.username}`;
+      menuTitle.textContent = `✅ Signed in as ${currentUser.displayName} (@${currentUser.username})`;
+      menuSub.textContent = `Cloud save & Global Leaderboard sync active · ${currentUser.score.toLocaleString()} XP`;
+      menuAuth.classList.add('hidden');
+      menuOut.classList.remove('hidden');
+      lbAuth.textContent = `✅ @${currentUser.username} (Sign Out)`;
+    } else {
+      hudBtn.textContent = '👤 Sign In';
+      menuTitle.textContent = '👤 Playing as Guest (Local Save)';
+      menuSub.textContent = 'Create a free account to save progress across devices & join the real Global Leaderboard!';
+      menuAuth.classList.remove('hidden');
+      menuOut.classList.add('hidden');
+      lbAuth.textContent = '👤 Create Account / Sign In';
+    }
+  }
+
+  async function renderLeaderboard() {
+    const statsEl = document.getElementById('lb-global-stats');
+    const tbody = document.getElementById('lb-rows');
+    let rows = [];
+    if (location.protocol.startsWith('http')) {
+      try {
+        const res = await fetch('/api/leaderboard');
+        if (res.ok) {
+          const data = await res.json();
+          const realEntries = (data.entries || []).map((e) => ({ ...e, me: currentUser && e.id === currentUser.id }));
+          statsEl.textContent = `Live Server · ${data.stats?.totalEngineers || 0} Registered Engineers · ${data.stats?.totalMissionsCleared || 0} Missions Cleared Globally`;
+          rows = realEntries;
+        }
+      } catch {
+        statsEl.textContent = 'Offline mode (showing local preview)';
+      }
+    }
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-3 text-center text-xs text-[var(--muted-foreground)]">No registered engineers on the leaderboard yet — <strong>Create an Account</strong> to claim #1!</td></tr>`;
+    } else {
+      tbody.innerHTML = rows.map((r, i) => `<tr class="border-b border-[var(--border)] ${r.me?'bg-[var(--primary)]/15 font-extrabold':''}"><td class="py-2 px-2">${i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`}</td><td class="py-2 px-2">${esc(r.name)} <span class="text-[var(--muted-foreground)]">@${esc(r.username || '')}</span>${r.me?' (You)':''}</td><td class="py-2 px-2">${esc(r.cert)}</td><td class="py-2 px-2">${r.missions}/15</td><td class="py-2 px-2 font-black tabular-nums">${Number(r.score).toLocaleString()}</td></tr>`).join('');
+    }
     document.getElementById('cert-grid').innerHTML = CERTS.map((c) => {
       const ok = c.fn(save);
       return `<div class="p-2.5 rounded-lg border flex items-center gap-2 ${ok?'border-[var(--success)] bg-[var(--success)]/10 font-bold':'border-[var(--border)] opacity-45'}"><span>${c.icon}</span><span>${esc(c.name)}</span></div>`;
@@ -2625,6 +2745,111 @@
     inp.value = '';
     runOnRouter(selRouter, cmd);
   });
+
+  // Account Auth Modal Wiring
+  let authMode = 'register';
+  const setAuthMode = (mode) => {
+    authMode = mode;
+    document.querySelectorAll('.amode-btn').forEach((b) => {
+      const a = b.dataset.amode === mode;
+      b.className = `amode-btn py-1.5 rounded-md text-xs font-extrabold ${a ? 'bg-[var(--card)] text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}`;
+    });
+    document.getElementById('auth-display-wrap').classList.toggle('hidden', mode !== 'register');
+    document.getElementById('btn-auth-submit').textContent = mode === 'register' ? 'Create Account & Join Leaderboard' : 'Sign In & Load Cloud Progress';
+    document.getElementById('auth-error').classList.add('hidden');
+  };
+  const openAuth = (mode = 'register') => {
+    setAuthMode(mode);
+    document.getElementById('auth-display').value = save.name !== 'NOC_Engineer' ? save.name : '';
+    document.getElementById('auth-modal').classList.remove('hidden');
+  };
+  const doLogout = async () => {
+    try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
+    currentUser = null;
+    updateAuthUI();
+    renderLeaderboard();
+    toast('Signed out.');
+  };
+  document.querySelectorAll('.amode-btn').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.amode)));
+  document.getElementById('btn-auth-close').addEventListener('click', () => document.getElementById('auth-modal').classList.add('hidden'));
+  document.getElementById('btn-menu-auth').addEventListener('click', () => openAuth('register'));
+  document.getElementById('btn-menu-logout').addEventListener('click', doLogout);
+  document.getElementById('btn-hud-auth').addEventListener('click', () => currentUser ? switchScreen('leaderboard') : openAuth('register'));
+  document.getElementById('btn-lb-auth').addEventListener('click', () => currentUser ? doLogout() : openAuth('register'));
+  document.getElementById('btn-lb-refresh').addEventListener('click', () => { renderLeaderboard(); toast('Leaderboard refreshed!'); });
+
+  document.getElementById('auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('auth-error');
+    errEl.classList.add('hidden');
+    const username = document.getElementById('auth-username').value.trim();
+    const displayName = document.getElementById('auth-display').value.trim() || username;
+    const password = document.getElementById('auth-password').value;
+    try {
+      const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const payload = authMode === 'register'
+        ? { username, displayName, password, initialProgress: save }
+        : { username, password };
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Authentication failed.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      currentUser = data.user;
+      save = {
+        ...save,
+        name: currentUser.displayName,
+        diff: currentUser.diff || save.diff,
+        score: Math.max(save.score, currentUser.score),
+        streak: currentUser.streak,
+        curNum: currentUser.curNum || 1,
+        done: [...new Set([...save.done, ...(currentUser.done || [])])],
+        quizDone: { ...save.quizDone, ...(currentUser.quizDone || {}) },
+        quizAns: { ...save.quizAns, ...(currentUser.quizAns || {}) },
+      };
+      persist();
+      updateHud();
+      updateAuthUI();
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('auth-password').value = '';
+      toast(`Welcome, ${currentUser.displayName}! Cloud save & Leaderboard active.`, true);
+      renderLeaderboard();
+    } catch {
+      errEl.textContent = 'Could not reach game server. Make sure the server is running.';
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  // Restore active account session from server on page load
+  if (location.protocol.startsWith('http')) {
+    fetch('/api/auth/me').then((r) => r.ok ? r.json() : null).then((data) => {
+      if (data?.user) {
+        currentUser = data.user;
+        save = {
+          ...save,
+          name: currentUser.displayName,
+          diff: currentUser.diff || save.diff,
+          score: currentUser.score,
+          streak: currentUser.streak,
+          curNum: currentUser.curNum || 1,
+          done: currentUser.done || [],
+          quizDone: currentUser.quizDone || {},
+          quizAns: currentUser.quizAns || {},
+        };
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+      }
+      updateHud();
+      updateAuthUI();
+    }).catch(() => { updateAuthUI(); });
+  } else {
+    updateAuthUI();
+  }
 
   // Pre-load Mission 1 silently behind Main Menu so the 3D NOC is already alive!
   updateHud();
