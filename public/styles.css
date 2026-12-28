@@ -261,7 +261,7 @@ button.hud-chip:hover { border-color: var(--cyan); background: rgba(10, 26, 48, 
 
 .controls-tip {
   position: fixed;
-  bottom: 76px;
+  bottom: 114px;
   left: 18px;
   z-index: 15;
   padding: 6px 11px;
@@ -275,6 +275,7 @@ button.hud-chip:hover { border-color: var(--cyan); background: rgba(10, 26, 48, 
   white-space: nowrap;
 }
 .controls-tip b { color: var(--cyan); }
+.inline-code { font-family: var(--font-mono); font-size: 11px; color: #7dd3fc; background: rgba(0, 229, 255, 0.12); padding: 1px 5px; border-radius: 4px; }
 
 /* ============================================================================
    SLIDE-OVER HOLOGRAPHIC ROUTER TERMINAL DRAWER
@@ -284,7 +285,7 @@ button.hud-chip:hover { border-color: var(--cyan); background: rgba(10, 26, 48, 
   position: fixed;
   top: 66px;
   right: 18px;
-  bottom: 84px;
+  bottom: 154px;
   width: 455px;
   max-width: calc(100vw - 36px);
   z-index: 30;

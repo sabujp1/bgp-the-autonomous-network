@@ -453,7 +453,7 @@ function startArcadeWave(waveIdx = 0) {
   }
   const w = ARCADE_WAVES[waveIdx % ARCADE_WAVES.length];
   const m = w.missionRef;
-  state.mission = { ...m, title: w.name, env: `ARCADE WAVE ${waveIdx + 1}`, story: w.story };
+  state.mission = { ...m, title: w.name, env: 'ENDLESS SURVIVAL', story: w.story };
   state.sim = new NetworkSim(m.topo);
   state.selectedRid = m.defaultRouter || Object.keys(state.sim.routers)[0];
   state.vendor = state.sim.getRouter(state.selectedRid)?.vendor || 'cisco';
@@ -655,6 +655,11 @@ function checkMissionCompletion() {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+function fmtRich(s) {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+}
 
 function renderAll() {
   renderTopBar();
@@ -840,7 +845,7 @@ function renderDrawer() {
       <div class="tac-list">${cardsHtml || '<div class="muted">Use Pro CLI tab in Expert mode!</div>'}</div>
       <div class="brief-box">
         <strong>📘 WHY IT WORKS (RFC INTEL)</strong>
-        <ul>${(state.mission.rfc || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <ul>${(state.mission.rfc || []).map((x) => `<li>${fmtRich(x)}</li>`).join('')}</ul>
       </div>`;
 
     body.querySelectorAll('.tac-card').forEach((btn) => {
@@ -1026,7 +1031,7 @@ function openBriefingModal() {
     `<div class="brief-grid">
       <p class="brief-story">${esc(m.story)}</p>
       <div class="brief-box"><strong>🎯 MISSION OBJECTIVE</strong><p>${esc(m.scenario)}</p></div>
-      <div class="brief-box"><strong>📘 RFC ENGINEERING BRIEF</strong><ul>${m.rfc.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="brief-box"><strong>📘 RFC ENGINEERING BRIEF</strong><ul>${m.rfc.map((x) => `<li>${fmtRich(x)}</li>`).join('')}</ul></div>
       <div class="brief-box"><strong>⌨️ CLI REFERENCE</strong><pre class="cli-out small">${esc(m.vendorCheat)}</pre></div>
       <div class="modal-actions">
         <button class="btn-lg btn-cyan" id="brief-go">DEPLOY ARIA-7</button>
