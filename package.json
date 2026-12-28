@@ -1,0 +1,12 @@
+{
+  "name": "bgp-the-autonomous-network",
+  "version": "1.0.0",
+  "description": "BGP – The Autonomous Network: 3D WebGL ISP NOC & Multi-Vendor BGP Routing Game (Local Edition)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
