@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BGP – The Autonomous Network | 3D Sci-Fi Routing Adventure</title>
+  <title>BGP – The Autonomous Network | 3D Sci-Fi Action & Routing Game</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 58,18 58,46 32,60 6,46 6,18' fill='%23040b18' stroke='%2300e5ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%2300e5ff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -11,22 +11,33 @@
   <!-- Full-Screen 3D WebGL Canvas (Three.js + UnrealBloomPass + PBR) -->
   <canvas id="game-canvas"></canvas>
 
-  <!-- Projected 3D Floating Router & Fiber Labels -->
+  <!-- Projected 3D Floating Router Tags & Animated XP Popups -->
   <div id="world-labels"></div>
 
-  <!-- Top-Left Compact Mission Objective HUD -->
+  <!-- Top-Left Mission Objective, Integrity Bar, Combo & ARIA-7 Comms -->
   <aside class="hud-objectives">
     <div class="obj-meta">
       <span id="obj-lvl">SECTOR 01 / 15</span>
       <span id="obj-env">Orbital Sector-01 NOC</span>
     </div>
     <div class="obj-title" id="obj-title">Networking Foundations</div>
+
+    <!-- Live Integrity & Combo Action Strip -->
+    <div class="action-strip">
+      <div class="int-wrap">
+        <div class="int-head"><span>INTERNET INTEGRITY</span><strong id="integrity-val">100%</strong></div>
+        <div class="int-track"><div class="int-fill ok" id="integrity-fill" style="width:100%"></div></div>
+      </div>
+      <div class="combo-badge" id="combo-badge">COMBO x1</div>
+    </div>
+
     <ul class="obj-list" id="obj-list"></ul>
+    <div class="aria-comms">
+      <span class="comms-tag">ARIA-7</span>
+      <span id="aria-comms-text">Systems online. Blast rogue drones [Q], tether fiber [F], or press [E] on routers!</span>
+    </div>
     <div class="obj-cta" id="obj-cta"></div>
   </aside>
-
-  <!-- Top-Center Dynamic Threat / Live Route Alert Pill -->
-  <div id="alert-pill" class="alert-pill alert-cyan">◈ INITIALIZING ORBITAL NOC...</div>
 
   <!-- Top-Right Telemetry, Account & Camera Bar -->
   <header class="hud-top-right">
@@ -36,33 +47,43 @@
       <span class="hud-prog" id="hud-progress">0/15</span>
       <span class="hud-rank" id="hud-rank">Junior NOC</span>
     </div>
-    <button class="hud-chip" id="btn-cam" title="Switch Camera [C]">🎥 3RD PERSON</button>
+    <button class="hud-chip" id="btn-cam" title="Switch Camera [C]">🎥 3RD</button>
     <button class="hud-chip" id="btn-audio" title="Toggle Sci-Fi Audio">🔊</button>
     <button class="hud-chip" id="btn-account"><span class="acct-dot"></span> Sign In / Join</button>
     <button class="hud-chip" id="btn-settings" title="Graphics & Pause">⚙️</button>
   </header>
 
+  <!-- Bottom-Center Dynamic Alert Pill (Cleanly above Action Dock) -->
+  <div id="alert-pill" class="alert-pill alert-cyan">◈ INITIALIZING ORBITAL ARENA...</div>
+
   <!-- Bottom-Left Subtle Controls Guide -->
   <div class="controls-tip">
-    <b>WASD</b> · <b>SHIFT</b> Boost · <b>SPACE</b> Jump · <b>[C]</b> Cam
+    <b>WASD</b> · <b>SHIFT</b> Boost · <b>2×SPACE</b> Jetpack · <b>[Q]</b> Blast · <b>[C]</b> Cam
   </div>
 
   <!-- Bottom-Center Interactive Sci-Fi Action Dock -->
   <nav class="hud-dock">
-    <button class="dock-btn highlight" id="dock-interact"><kbd>E</kbd> HOLO-CLI</button>
+    <button class="dock-btn" id="dock-pulse"><kbd>Q</kbd> BLAST</button>
+    <button class="dock-btn highlight" id="dock-interact"><kbd>E</kbd> HACK</button>
     <button class="dock-btn tether" id="dock-tether" style="display:none"><kbd>F</kbd> TETHER FIBER</button>
-    <button class="dock-btn" id="dock-flowspec" style="display:none">🛡️ FLOWSPEC SHIELD</button>
+    <button class="dock-btn" id="dock-flowspec" style="display:none">🛡️ FLOWSPEC</button>
     <div class="dock-sep"></div>
-    <button class="dock-btn" id="dock-brief">📘 BRIEF</button>
+    <button class="dock-btn" id="dock-arcade">⚡ ARCADE</button>
     <button class="dock-btn" id="dock-missions">🗺️ 15 LEVELS</button>
     <button class="dock-btn" id="dock-quiz">🧠 QUIZ</button>
-    <button class="dock-btn" id="dock-lb">🏆 LEADERBOARD</button>
+    <button class="dock-btn" id="dock-lb">🏆 RANKS</button>
   </nav>
 
-  <!-- Slide-Over Holographic Router Terminal (4-Vendor CLI + RIB + Config + FlowSpec) -->
+  <!-- Bottom-Right Live Tactical Radar Minimap -->
+  <div class="radar-wrap" title="Tactical Minimap (Red = Drones, Gold = Cores, Cyan = Routers)">
+    <canvas id="radar-canvas" width="124" height="124"></canvas>
+    <span class="radar-lbl">TAC-RADAR</span>
+  </div>
+
+  <!-- Slide-Over Holographic Tactical Deck & 4-Vendor Router Terminal -->
   <section class="holo-drawer" id="holo-drawer">
     <div class="drawer-header">
-      <div class="drawer-title">◈ HOLO-TERMINAL // BGP-4 ENGINE</div>
+      <div class="drawer-title">◈ HOLO-DECK // BGP-4 ENGINE</div>
       <div class="drawer-controls">
         <select id="drawer-vendor" class="vendor-select" title="Router OS Syntax">
           <option value="cisco">Cisco IOS / XE</option>
@@ -75,10 +96,11 @@
     </div>
     <div class="drawer-routers" id="drawer-routers"></div>
     <div class="drawer-tabs">
-      <button class="dtab active" data-tab="cli">Terminal CLI</button>
-      <button class="dtab" data-tab="rib">BGP RIB &amp; Fiber</button>
-      <button class="dtab" data-tab="cfg">Vendor Config</button>
-      <button class="dtab" data-tab="flowspec" style="display:none">🛡️ FlowSpec</button>
+      <button class="dtab active" data-tab="tactical">⚡ Tactical</button>
+      <button class="dtab" data-tab="cli">⌨️ Pro CLI</button>
+      <button class="dtab" data-tab="rib">📊 RIB/Fiber</button>
+      <button class="dtab" data-tab="cfg">📄 Config</button>
+      <button class="dtab" data-tab="flowspec" style="display:none">🛡️ Shield</button>
     </div>
     <div class="drawer-body" id="drawer-body"></div>
   </section>
@@ -86,22 +108,25 @@
   <!-- Translucent Main Menu Overlay (Live 3D Orbital World Visible Behind!) -->
   <section class="main-menu open" id="main-menu">
     <div class="menu-card">
-      <div class="menu-badge">ORBITAL NOC // RFC 4271 · 8955 · 6811</div>
+      <div class="menu-badge">ORBITAL ACTION-PUZZLE // BGP-4 · RPKI · FLOWSPEC</div>
       <h1 class="menu-title">BGP – <span>THE AUTONOMOUS</span> NETWORK</h1>
       <p class="menu-sub">
-        Pilot Exo-Suit Engineer <strong>ARIA-7</strong> across floating 3D Autonomous System Citadels.
-        Tether severed submarine optics, command Cisco · Junos · Huawei · MikroTik routers, raise 3D FlowSpec DDoS Shields,
-        and master BGP routing from A to Z across 15 missions &amp; 45 assessments.
+        Launch off <strong>Gravity Jump Pads</strong>, blast hostile <strong>Hijack &amp; DDoS Drones</strong> with ARIA-7's
+        Plasma Pulse Cannon, physically carry glowing fiber tethers across AS Citadels, and deploy real
+        <strong>Cisco · Junos · Huawei · MikroTik</strong> BGP defenses across 15 missions or Endless Arcade Waves!
       </p>
       <div class="diff-row">
-        <button class="diff-pill active" data-diff="beginner"><strong>BEGINNER</strong><span>Guided Playbook + Hints</span></button>
-        <button class="diff-pill" data-diff="professional"><strong>PROFESSIONAL</strong><span>1.25x XP · ISP Field Ops</span></button>
-        <button class="diff-pill" data-diff="expert"><strong>EXPERT</strong><span>1.5x XP · Timed · No Hints</span></button>
+        <button class="diff-pill active" data-diff="beginner"><strong>BEGINNER</strong><span>Tactical Cards + Hints</span></button>
+        <button class="diff-pill" data-diff="professional"><strong>PROFESSIONAL</strong><span>1.25x XP · Trap Modules</span></button>
+        <button class="diff-pill" data-diff="expert"><strong>EXPERT</strong><span>1.5x XP · Pure CLI · Timed</span></button>
       </div>
       <div class="menu-actions">
-        <button class="btn-lg btn-cyan" id="menu-play">▶ DEPLOY INTO 3D ORBITAL NOC</button>
+        <div class="menu-primary-row">
+          <button class="btn-lg btn-cyan" id="menu-play">▶ 15-LEVEL CAMPAIGN</button>
+          <button class="btn-lg btn-gold" id="menu-arcade">⚡ ARCADE SURVIVAL WAVES</button>
+        </div>
         <div class="menu-sub-actions">
-          <button class="btn-lg btn-ghost" id="menu-missions">🗺️ 15 SECTORS</button>
+          <button class="btn-lg btn-ghost" id="menu-missions">🗺️ SECTORS</button>
           <button class="btn-lg btn-ghost" id="menu-leaderboard">🏆 LEADERBOARD</button>
           <button class="btn-lg btn-ghost" id="menu-account">👤 ACCOUNT</button>
         </div>
@@ -109,7 +134,7 @@
     </div>
   </section>
 
-  <!-- Generic Modal Container (Briefing, Missions, Quiz, Leaderboard, Auth, Settings) -->
+  <!-- Modal Container -->
   <div class="modal-backdrop" id="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">

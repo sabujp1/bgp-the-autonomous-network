@@ -1,19 +1,17 @@
 /**
- * BGP – The Autonomous Network: Full-Screen Sci-Fi Game Controller
- * Wires Three.js 3D World + RFC BGP-4 Engine + 4-Vendor Holo-CLI + Multi-User Auth & Leaderboard
+ * BGP – The Autonomous Network (v3.0 Action-Sci-Fi Edition)
+ * Full-Screen 3D Action-Puzzle Game + Tactical BGP Action Cards + 4-Vendor Pro CLI (+50% Mastery Bonus)
+ * + Combo Multiplier + Internet Integrity + Arcade Survival Wave Mode + Real Auth & Global Leaderboard
  */
 import { NetworkSim, execRouterCli, genPlatformConfig, simFlowSpec, MISSIONS, CERTS } from './bgp-sim.js';
 import { SciFiWorld } from './scifi-world.js';
 
 // ============================================================================
-// SCI-FI WEB AUDIO SYNTHESIZER (Zero external audio files)
+// SCI-FI ACTION WEB AUDIO SYNTHESIZER
 // ============================================================================
 
 class SciFiAudio {
-  constructor() {
-    this.enabled = true;
-    this.ctx = null;
-  }
+  constructor() { this.enabled = true; this.ctx = null; }
   ensure() {
     if (!this.enabled) return null;
     if (!this.ctx) {
@@ -38,35 +36,146 @@ class SciFiAudio {
     osc.start(now);
     osc.stop(now + dur + 0.02);
   }
-  click() { this.tone(680, 0.055, 'triangle', 0.05, 920); }
-  jump() { this.tone(210, 0.22, 'sawtooth', 0.05, 580); }
+  click() { this.tone(720, 0.05, 'triangle', 0.05, 980); }
+  blaster() { this.tone(940, 0.11, 'sawtooth', 0.065, 240); }
+  explode() {
+    this.tone(160, 0.22, 'sawtooth', 0.09, 48);
+    setTimeout(() => this.tone(320, 0.14, 'triangle', 0.05, 90), 40);
+  }
+  jump() { this.tone(220, 0.2, 'sawtooth', 0.05, 620); }
+  launch() { this.tone(180, 0.34, 'sawtooth', 0.075, 1120); }
   tether() {
-    this.tone(420, 0.28, 'sawtooth', 0.07, 1180);
-    setTimeout(() => this.tone(880, 0.24, 'sine', 0.08, 1320), 90);
+    this.tone(420, 0.25, 'sawtooth', 0.07, 1180);
+    setTimeout(() => this.tone(880, 0.22, 'sine', 0.08, 1360), 85);
   }
   core() {
-    this.tone(740, 0.11, 'sine', 0.08, 987);
-    setTimeout(() => this.tone(1174, 0.18, 'triangle', 0.08, 1480), 85);
+    this.tone(740, 0.1, 'sine', 0.08, 987);
+    setTimeout(() => this.tone(1174, 0.16, 'triangle', 0.08, 1520), 80);
   }
   shield() {
-    this.tone(180, 0.4, 'sawtooth', 0.07, 640);
-    setTimeout(() => this.tone(520, 0.35, 'sine', 0.08, 880), 120);
+    this.tone(180, 0.38, 'sawtooth', 0.07, 680);
+    setTimeout(() => this.tone(540, 0.32, 'sine', 0.08, 940), 110);
+  }
+  purge() {
+    [330, 440, 659, 880, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.085), i * 55));
   }
   victory() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      setTimeout(() => this.tone(f, 0.28, 'triangle', 0.09), i * 110);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.26, 'triangle', 0.09), i * 105));
+  }
+  error() { this.tone(210, 0.16, 'sawtooth', 0.07, 120); }
+}
+const sfx = new SciFiAudio();
+
+// ============================================================================
+// TACTICAL BGP ACTION CARDS (Interactive Sci-Fi Modules + Real CLI Syntax!)
+// ============================================================================
+
+const DECOY_MODULES = [
+  { icon: '⚠️', title: 'Set Wrong Local-Pref 50', desc: 'De-prefers the link instead of boosting it!', cmd: 'neighbor 10.0.12.2 local-pref 50', tag: 'DECOY' },
+  { icon: '⚠️', title: 'Disable ECMP (maximum-paths 1)', desc: 'Restricts router to single-path forwarding.', cmd: 'maximum-paths 1', tag: 'DECOY' },
+  { icon: '⚠️', title: 'Enable Graceful Shutdown', desc: 'Signals peer to drain traffic away (LP=0).', cmd: 'neighbor 10.0.12.2 graceful-shutdown', tag: 'DECOY' },
+];
+
+function buildTacticalCardsForMission(m, sim, diff) {
+  const cards = [];
+  if (m.guided?.length) {
+    m.guided.forEach((g, idx) => {
+      if (g.cableIdx !== undefined) {
+        const lk = sim.links[g.cableIdx];
+        const done = lk && lk.plugged !== false;
+        cards.push({
+          id: `g-cable-${idx}`,
+          icon: '🔗',
+          title: g.label.replace(/^\d+\.\s*/, ''),
+          cmd: `TETHER FIBER [F] · ${lk?.label || 'OPTICAL'}`,
+          rid: null,
+          cableIdx: g.cableIdx,
+          done,
+          kind: 'tether',
+        });
+      } else if (g.cmd) {
+        cards.push({
+          id: `g-cmd-${idx}`,
+          icon: g.cmd.includes('rpki') ? '🛡️' : g.cmd.includes('local-pref') ? '⚖️' : g.cmd.includes('route-reflector') ? '🔄' : g.cmd.includes('filter-list') || g.cmd.includes('as-path') ? '🧱' : '⚡',
+          title: g.label.replace(/^\d+\.\s*/, ''),
+          cmd: g.cmd,
+          rid: g.rid || m.defaultRouter,
+          done: false,
+          kind: 'bgp',
+        });
+      }
     });
   }
-  error() { this.tone(220, 0.16, 'sawtooth', 0.07, 130); }
+  if (m.flowSpec) {
+    cards.push({
+      id: 'g-flowspec',
+      icon: '🛡️',
+      title: 'Raise 3D Geodesic FlowSpec Plasma Shield',
+      cmd: `RFC 8955 SAFI 133 · Discard ${m.flowSpec.preset.match.dstPrefix} Proto ${m.flowSpec.preset.match.ipProto}`,
+      rid: m.defaultRouter,
+      openFlowSpec: true,
+      done: isFlowSpecShieldUp(),
+      kind: 'shield',
+    });
+  }
+  // In Professional mode, mix in 1 tactical decoy so players verify the real BGP logic!
+  if (diff === 'professional' && cards.length > 0) {
+    const decoy = DECOY_MODULES[m.num % DECOY_MODULES.length];
+    cards.push({
+      id: 'decoy-0',
+      icon: decoy.icon,
+      title: decoy.title,
+      cmd: decoy.cmd,
+      rid: m.defaultRouter,
+      isDecoy: true,
+      kind: 'decoy',
+    });
+  }
+  return cards;
 }
 
-const sfx = new SciFiAudio();
+// ============================================================================
+// ARCADE SURVIVAL WAVE TEMPLATES (Endless High-Score BGP Invasion Arena!)
+// ============================================================================
+
+const ARCADE_WAVES = [
+  {
+    name: 'WAVE 1 · SUBSEA FIBER SABOTAGE',
+    story: 'Rogue saboteurs severed the primary TRANSIT-01 fiber AND launched 3 Hijack Drones! Blast the drones ([Q] or Click) & slam-plug the fiber ([F])!',
+    drones: 3,
+    missionRef: MISSIONS[0],
+  },
+  {
+    name: 'WAVE 2 · ROGUE AS 666 HIJACK & 85G DDOS',
+    story: 'CODE RED! Rogue AS 666 is hijacking Bank /22 and flooding UDP/123! Blast the DDoS drones, deploy RPKI ROV, and raise the 3D FlowSpec Shield!',
+    drones: 5,
+    missionRef: MISSIONS[11],
+  },
+  {
+    name: 'WAVE 3 · IXP TRAFFIC HIJACK EMERGENCY',
+    story: 'Paid-Transit is congested! Tether the 100G IXP optical link ([F]) and boost IXP Route Server LOCAL_PREF to 200 before Integrity drops!',
+    drones: 4,
+    missionRef: MISSIONS[8],
+  },
+  {
+    name: 'WAVE 4 · ACCIDENTAL TRANSIT LEAK STORM',
+    story: 'Route Leak Storm! Lock down outbound advertisements using AS-Path regex `^$` on R1 while blasting Leak Drones!',
+    drones: 5,
+    missionRef: MISSIONS[7],
+  },
+  {
+    name: 'WAVE 5 · PLANETARY INTERNET CRISIS',
+    story: 'ALL SYSTEMS RED! Severed Subsea Core + Broken Route Reflector + AS 666 Hijack + 140G Memcached DDoS Swarm! Save the Global Internet!',
+    drones: 6,
+    missionRef: MISSIONS[14],
+  },
+];
 
 // ============================================================================
 // APPLICATION STATE & REAL AUTH / PROGRESS SYNC
 // ============================================================================
 
-const STORAGE_KEY = 'bgp_scifi_guest_v2';
+const STORAGE_KEY = 'bgp_scifi_guest_v3';
 function loadLocal() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -87,22 +196,33 @@ function loadLocal() {
 const state = {
   user: null,
   save: loadLocal(),
+  mode: 'campaign', // 'campaign' | 'arcade'
+  arcadeWave: 0,
+  arcadeWaveCleared: 0,
+  integrity: 100,
+  combo: 1,
+  comboTimer: 0,
   mission: MISSIONS[0],
   sim: null,
   selectedRid: 'R1',
   vendor: 'cisco',
   drawerOpen: false,
-  drawerTab: 'cli',
+  drawerTab: 'tactical', // 'tactical' | 'cli' | 'rib' | 'cfg' | 'flowspec'
   cliHistory: [],
   cliHistIdx: -1,
   cliLogs: {},
+  executedCmds: new Set(),
   fsRules: [],
   fsStats: null,
   missionClearedBannerShown: false,
+  missionStartTime: Date.now(),
+  missionMistakes: 0,
   timerSec: 240,
   timerHandle: null,
   proxRouter: null,
   proxBrokenCable: null,
+  carryingCable: false,
+  droneCount: 0,
 };
 
 function persistLocal() {
@@ -131,10 +251,7 @@ function scheduleCloudSync() {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.user) {
-          state.user = data.user;
-          renderTopBar();
-        }
+        if (data.user) { state.user = data.user; renderTopBar(); }
       }
     } catch {}
   }, 450);
@@ -149,9 +266,19 @@ function getRankName(doneCount) {
   return 'Junior NOC Engineer';
 }
 
-// ============================================================================
-// TOAST NOTIFICATIONS
-// ============================================================================
+function addXp(baseXp, label = null, worldPos = null, tone = 'cyan') {
+  const earned = Math.round(baseXp * state.combo);
+  state.save.score += earned;
+  state.combo = Math.min(10, state.combo + 1);
+  state.comboTimer = 9.0;
+  scheduleCloudSync();
+  renderTopBar();
+  renderActionMeter();
+  if (worldPos && world) {
+    world.spawnFloatingText(worldPos, `+${earned} XP${state.combo > 2 ? ` (x${state.combo})` : ''}`, tone === 'gold' ? '#fbbf24' : '#00f0ff');
+  }
+  if (label) showToast(`${label} · +${earned} XP${state.combo > 2 ? ` [COMBO x${state.combo}]` : ''}`, tone);
+}
 
 function showToast(msg, tone = 'cyan') {
   const stack = document.getElementById('toast-stack');
@@ -160,12 +287,18 @@ function showToast(msg, tone = 'cyan') {
   el.className = `toast toast-${tone}`;
   el.textContent = msg;
   stack.appendChild(el);
-  setTimeout(() => el.classList.add('out'), 2900);
-  setTimeout(() => el.remove(), 3300);
+  while (stack.children.length > 3) stack.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), 2500);
+  setTimeout(() => el.remove(), 2900);
+}
+
+function setComms(msg) {
+  const el = document.getElementById('aria-comms-text');
+  if (el) el.textContent = msg;
 }
 
 // ============================================================================
-// INITIALIZE 3D SCI-FI WORLD
+// INITIALIZE 3D SCI-FI ACTION WORLD
 // ============================================================================
 
 let world = null;
@@ -173,7 +306,8 @@ let world = null;
 function initWorld() {
   const canvas = document.getElementById('game-canvas');
   const labelLayer = document.getElementById('world-labels');
-  world = new SciFiWorld(canvas, labelLayer, {
+  const radar = document.getElementById('radar-canvas');
+  world = new SciFiWorld(canvas, labelLayer, radar, {
     onSelectRouter: (rid) => {
       sfx.click();
       selectRouter(rid, false);
@@ -182,64 +316,186 @@ function initWorld() {
       sfx.click();
       selectRouter(rid, true);
     },
-    onRepairCable: (idx) => {
-      repairCable(idx);
+    onPickupCable: (lk, destName) => {
+      sfx.tether();
+      setComms(`Live fiber ${lk.label || ''} locked to gauntlet! Jet-boost over to ${destName} to slam-plug it!`);
+      showToast(`⚡ CARRYING ${lk.label || 'FIBER'} — SPRINT TO ${destName}!`, 'gold');
     },
+    onRepairCable: (idx) => repairCable(idx),
     onCollectCore: (xp) => {
       sfx.core();
-      state.save.score += xp;
-      scheduleCloudSync();
-      renderTopBar();
-      showToast(`⚡ DATA CORE COLLECTED · +${xp} XP!`, 'gold');
+      addXp(xp, '⚡ DATA CORE ABSORBED', null, 'gold');
+      state.integrity = Math.min(100, state.integrity + 8);
+      renderActionMeter();
+    },
+    onFireBlaster: () => sfx.blaster(),
+    onJumpPad: () => {
+      sfx.launch();
+      setComms('Gravity Launch Pad engaged! Double-tap SPACE mid-air for jetpack boost!');
+    },
+    onDroneDestroyed: (pos) => {
+      sfx.explode();
+      state.integrity = Math.min(100, state.integrity + 4);
+      addXp(45, '💥 ANOMALY DRONE VAPORIZED', pos, 'cyan');
+      setComms(`Direct hit! Combo x${state.combo}! Now lock down the BGP config to stop more drones!`);
+    },
+    onDroneStrike: () => {
+      if (document.getElementById('main-menu')?.classList.contains('open')) return;
+      if (state.missionClearedBannerShown) return;
+      const dmg = state.mode === 'arcade' ? 3.5 : 1.2;
+      state.integrity = Math.max(state.mode === 'arcade' ? 0 : 15, state.integrity - dmg);
+      renderActionMeter();
+      if (state.mode === 'arcade' && state.integrity <= 0) {
+        triggerArcadeGameOver();
+      }
+    },
+    onArenaPurge: (count) => {
+      sfx.purge();
+      if (count > 0) addXp(count * 60, `🌟 ARENA PURGE (${count} DRONES VAPORIZED)`, null, 'emerald');
     },
     onJetJump: () => sfx.jump(),
     onCameraChange: (mode) => {
       const btn = document.getElementById('btn-cam');
-      if (btn) btn.textContent = mode === '3rd' ? '🎥 3RD PERSON' : mode === '1st' ? '🥽 1ST VISOR' : '🛰️ ORBITAL';
-      showToast(`Camera: ${mode.toUpperCase()} VIEW`, 'cyan');
+      if (btn) btn.textContent = mode === '3rd' ? '🎥 3RD' : mode === '1st' ? '🥽 1ST' : '🛰️ ORBIT';
     },
-    onProximity: ({ router, brokenCableIdx }) => {
-      if (state.proxRouter?.id !== router?.id || state.proxBrokenCable !== brokenCableIdx) {
+    onProximity: ({ router, brokenCableIdx, carryingCable, droneCount }) => {
+      if (
+        state.proxRouter?.id !== router?.id ||
+        state.proxBrokenCable !== brokenCableIdx ||
+        state.carryingCable !== carryingCable ||
+        state.droneCount !== droneCount
+      ) {
         state.proxRouter = router;
         state.proxBrokenCable = brokenCableIdx;
+        state.carryingCable = carryingCable;
+        state.droneCount = droneCount;
         renderDockPrompts();
       }
     },
   });
+
+  // Combo decay & drone reinforcement tick
+  setInterval(() => {
+    if (document.getElementById('main-menu')?.classList.contains('open')) return;
+    if (state.combo > 1) {
+      state.comboTimer -= 0.5;
+      if (state.comboTimer <= 0) {
+        state.combo = 1;
+        renderActionMeter();
+      }
+    }
+    // Keep pressure alive with 1-2 drones if mission still has active BGP fault
+    if (!state.missionClearedBannerShown && state.sim && world) {
+      const desired = getDesiredDroneCount();
+      if (world.drones.length < desired && Math.random() < 0.28) {
+        world.syncThreatDrones(world.drones.length + 1);
+      }
+    }
+  }, 500);
+}
+
+function getDesiredDroneCount() {
+  if (state.missionClearedBannerShown) return 0;
+  if (state.mode === 'arcade') {
+    return ARCADE_WAVES[state.arcadeWave % ARCADE_WAVES.length].drones;
+  }
+  if (state.mission?.ddosAlert) return 5;
+  if (state.mission?.num >= 8) return 3;
+  return 2;
 }
 
 // ============================================================================
-// MISSION LOADING & SIMULATION UPDATES
+// MISSION & ARCADE WAVE LOADING
 // ============================================================================
 
 function loadMission(num, openBriefing = false) {
+  state.mode = 'campaign';
   const m = MISSIONS.find((x) => x.num === Number(num)) || MISSIONS[0];
   state.mission = m;
   state.save.curNum = m.num;
   state.sim = new NetworkSim(m.topo);
   state.selectedRid = m.defaultRouter || Object.keys(state.sim.routers)[0];
-  const r0 = state.sim.getRouter(state.selectedRid);
-  state.vendor = r0?.vendor || 'cisco';
+  state.vendor = state.sim.getRouter(state.selectedRid)?.vendor || 'cisco';
   state.cliLogs = {};
+  state.executedCmds = new Set();
   state.fsRules = [];
   state.fsStats = m.flowSpec ? simFlowSpec([], m.flowSpec.flows) : null;
   state.missionClearedBannerShown = false;
+  state.missionStartTime = Date.now();
+  state.missionMistakes = 0;
+  state.integrity = 100;
   state.timerSec = m.timeLimit || 240;
+  state.drawerTab = state.save.diff === 'expert' ? 'cli' : 'tactical';
 
   for (const r of Object.values(state.sim.routers)) {
     state.cliLogs[r.id] = [
-      `═══ HOLO-CONSOLE LINKED: ${r.name} (AS ${r.asn} · ${r.vendor.toUpperCase()}) ═══`,
-      `Mission ${m.num}: ${m.title}`,
-      `Type 'help', 'show bgp summary', 'show bgp ipv4 unicast', or use Quick Commands below.`,
+      `═══ HOLO-LINK: ${r.name} (AS ${r.asn} · ${r.vendor.toUpperCase()}) ═══`,
+      `Sector ${m.num}: ${m.title}`,
+      `TIP: Type real commands here for a +50% CLI MASTERY XP BONUS!`,
     ];
   }
 
-  world?.loadMission(m, state.sim, state.selectedRid, false);
+  world?.loadMission(m, state.sim, state.selectedRid, false, getDesiredDroneCount());
+  setComms(m.story);
   scheduleCloudSync();
   renderAll();
   startMissionTimer();
-
   if (openBriefing) openBriefingModal();
+}
+
+function startArcadeWave(waveIdx = 0) {
+  state.mode = 'arcade';
+  state.arcadeWave = waveIdx;
+  if (waveIdx === 0) {
+    state.arcadeWaveCleared = 0;
+    state.integrity = 100;
+    state.combo = 1;
+  }
+  const w = ARCADE_WAVES[waveIdx % ARCADE_WAVES.length];
+  const m = w.missionRef;
+  state.mission = { ...m, title: w.name, env: `ARCADE WAVE ${waveIdx + 1}`, story: w.story };
+  state.sim = new NetworkSim(m.topo);
+  state.selectedRid = m.defaultRouter || Object.keys(state.sim.routers)[0];
+  state.vendor = state.sim.getRouter(state.selectedRid)?.vendor || 'cisco';
+  state.cliLogs = {};
+  state.executedCmds = new Set();
+  state.fsRules = [];
+  state.fsStats = m.flowSpec ? simFlowSpec([], m.flowSpec.flows) : null;
+  state.missionClearedBannerShown = false;
+  state.missionStartTime = Date.now();
+  state.drawerTab = 'tactical';
+
+  for (const r of Object.values(state.sim.routers)) {
+    state.cliLogs[r.id] = [`═══ ARCADE WAVE ${waveIdx + 1}: ${r.name} (AS ${r.asn}) ═══`, w.story];
+  }
+
+  world?.loadMission(state.mission, state.sim, state.selectedRid, false, w.drones);
+  setComms(w.story);
+  showToast(`⚡ ${w.name} — DEFEND GLOBAL INTEGRITY!`, 'gold');
+  renderAll();
+}
+
+function triggerArcadeGameOver() {
+  state.missionClearedBannerShown = true;
+  sfx.error();
+  world?.clearDrones();
+  openModal(
+    '💥 INTERNET INTEGRITY DEPLETED — ARCADE RUN COMPLETE',
+    `<div class="brief-grid">
+      <div class="profile-card">
+        <div class="pc-name">WAVES SURVIVED: ${state.arcadeWaveCleared}</div>
+        <div class="pc-sub">Total Career XP Synced: ${state.save.score.toLocaleString()} XP</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-lg btn-cyan" id="arc-retry">⚡ PLAY ARCADE AGAIN</button>
+        <button class="btn-lg btn-gold" id="arc-lb">🏆 GLOBAL LEADERBOARD</button>
+        <button class="btn-lg btn-ghost" id="arc-camp">🗺️ BACK TO CAMPAIGN</button>
+      </div>
+    </div>`
+  );
+  document.getElementById('arc-retry').onclick = () => { closeModal(); startArcadeWave(0); };
+  document.getElementById('arc-lb').onclick = () => openLeaderboardModal();
+  document.getElementById('arc-camp').onclick = () => { closeModal(); loadMission(state.save.curNum || 1, false); };
 }
 
 function startMissionTimer() {
@@ -264,7 +520,7 @@ function selectRouter(rid, openDrawer = false) {
   state.selectedRid = rid;
   state.vendor = state.sim.getRouter(rid).vendor || state.vendor;
   if (openDrawer) setDrawerOpen(true);
-  world?.syncSim(state.sim, state.selectedRid, isFlowSpecShieldUp());
+  world?.syncSim(state.sim, state.selectedRid, isFlowSpecShieldUp(), getDesiredDroneCount());
   renderDrawer();
   renderDockPrompts();
 }
@@ -272,8 +528,7 @@ function selectRouter(rid, openDrawer = false) {
 function setDrawerOpen(open, tab = null) {
   state.drawerOpen = open;
   if (tab) state.drawerTab = tab;
-  const dr = document.getElementById('holo-drawer');
-  if (dr) dr.classList.toggle('open', open);
+  document.getElementById('holo-drawer')?.classList.toggle('open', open);
   renderDrawer();
 }
 
@@ -284,20 +539,21 @@ function isFlowSpecShieldUp() {
 function repairCable(idx) {
   if (!state.sim?.links[idx]) return;
   const lk = state.sim.links[idx];
-  if (lk.plugged === false) {
-    state.sim.toggleCable(idx);
+  const wasBroken = lk.plugged === false;
+  state.sim.toggleCable(idx);
+  if (wasBroken) {
     sfx.tether();
-    showToast(`🔗 OPTICAL TETHER LOCKED: ${lk.label || 'FIBER'} ONLINE!`, 'emerald');
-    onSimMutated();
+    state.integrity = Math.min(100, state.integrity + 12);
+    addXp(150, `🔗 FIBER ${lk.label || 'OPTICAL'} LOCKED`, null, 'emerald');
+    setComms(`Optical link ${lk.label || ''} restored! Layer-1 carrier detect is GREEN!`);
   } else {
-    state.sim.toggleCable(idx);
     sfx.click();
     showToast(`🔌 Cable ${lk.label || idx} disconnected`, 'amber');
-    onSimMutated();
   }
+  onSimMutated();
 }
 
-function runCommand(cmdStr, targetRid = null) {
+function runCommand(cmdStr, targetRid = null, isManualCli = false) {
   const rid = targetRid || state.selectedRid;
   const trimmed = String(cmdStr || '').trim();
   if (!trimmed || !state.sim) return;
@@ -319,45 +575,81 @@ function runCommand(cmdStr, targetRid = null) {
   if (state.cliHistory.length > 40) state.cliHistory.pop();
   state.cliHistIdx = -1;
 
-  if (res.ok) sfx.click(); else sfx.error();
-  if (res.mutated) onSimMutated();
-  else renderDrawer();
+  if (res.ok) {
+    sfx.click();
+    if (res.mutated) {
+      state.executedCmds.add(`${rid}:${trimmed.toLowerCase()}`);
+      const node = world?.routerNodes.get(rid);
+      if (node) {
+        world.spawnShockwave(node.pos.clone().setY(0.3), 0x00f0ff, 4.2);
+        world.spawnBurst(node.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 0x10b981, 16);
+      }
+      if (isManualCli) {
+        addXp(75, '⌨️ PRO CLI MASTERY BONUS', node?.pos.clone().setY(3.4), 'gold');
+      } else {
+        addXp(40, `⚡ DEPLOYED ON ${r.name}`, node?.pos.clone().setY(3.4), 'cyan');
+      }
+      setComms(`${r.name}: ${res.out}`);
+      onSimMutated();
+      return;
+    }
+  } else {
+    state.missionMistakes += 1;
+    sfx.error();
+    showToast(res.out, 'amber');
+  }
+  renderDrawer();
 }
 
 function onSimMutated() {
-  world?.syncSim(state.sim, state.selectedRid, isFlowSpecShieldUp());
-  renderAll();
   checkMissionCompletion();
+  world?.syncSim(state.sim, state.selectedRid, isFlowSpecShieldUp(), getDesiredDroneCount());
+  renderAll();
 }
 
 function checkMissionCompletion() {
   const m = state.mission;
-  if (!m || !state.sim) return;
+  if (!m || !state.sim || state.missionClearedBannerShown) return;
   const allMet = m.objs.every((o) => {
     try { return Boolean(o.fn(state.sim, state)); } catch { return false; }
   });
-  if (allMet && !state.missionClearedBannerShown) {
-    state.missionClearedBannerShown = true;
-    sfx.victory();
-    const firstTime = !state.save.done.includes(m.num);
-    if (firstTime) {
-      state.save.done = [...new Set([...state.save.done, m.num])].sort((a, b) => a - b);
-      const mult = state.save.diff === 'expert' ? 1.5 : state.save.diff === 'professional' ? 1.25 : 1;
-      const earned = Math.round(m.xp * mult);
-      state.save.score += earned;
-      state.save.streak += 1;
-      scheduleCloudSync();
-      showToast(`🏆 MISSION ${m.num} CLEARED! +${earned} XP · Unlocked: ${m.unlock}`, 'emerald');
-    } else {
-      showToast(`🏆 MISSION ${m.num} VERIFIED!`, 'emerald');
-    }
-    renderAll();
-    setTimeout(() => openSolutionModal(), 550);
+  if (!allMet) return;
+
+  state.missionClearedBannerShown = true;
+  world?.purgeAllDrones(true);
+  sfx.victory();
+
+  if (state.mode === 'arcade') {
+    state.arcadeWaveCleared += 1;
+    state.integrity = Math.min(100, state.integrity + 25);
+    addXp(450 + state.arcadeWaveCleared * 100, `🏆 WAVE ${state.arcadeWave + 1} CLEARED!`, null, 'emerald');
+    setComms(`WAVE ${state.arcadeWave + 1} NEUTRALIZED! +25% Integrity restored — bracing for Wave ${state.arcadeWave + 2}!`);
+    setDrawerOpen(false);
+    setTimeout(() => startArcadeWave(state.arcadeWave + 1), 2200);
+    return;
   }
+
+  const firstTime = !state.save.done.includes(m.num);
+  const elapsedSec = Math.round((Date.now() - state.missionStartTime) / 1000);
+  const speedBonus = Math.max(0, Math.min(200, (120 - elapsedSec) * 2));
+  if (firstTime) {
+    state.save.done = [...new Set([...state.save.done, m.num])].sort((a, b) => a - b);
+    const mult = state.save.diff === 'expert' ? 1.5 : state.save.diff === 'professional' ? 1.25 : 1;
+    const earned = Math.round((m.xp + speedBonus) * mult);
+    state.save.score += earned;
+    state.save.streak += 1;
+    scheduleCloudSync();
+    showToast(`🏆 SECTOR ${m.num} CLEARED! +${earned} XP · Unlocked: ${m.unlock}`, 'emerald');
+  } else {
+    showToast(`🏆 SECTOR ${m.num} MASTERED!`, 'emerald');
+  }
+  setComms(`Sector ${m.num} secured! All BGP anomalies purged from the autonomous fabric!`);
+  renderAll();
+  setTimeout(() => openSolutionModal(elapsedSec), 750);
 }
 
 // ============================================================================
-// RENDER HUD, DRAWER & MODALS
+// RENDER HUD, ACTION METERS, TACTICAL DECK & MODALS
 // ============================================================================
 
 function esc(s) {
@@ -366,6 +658,7 @@ function esc(s) {
 
 function renderAll() {
   renderTopBar();
+  renderActionMeter();
   renderObjectiveHud();
   renderAlertBanner();
   renderDockPrompts();
@@ -385,10 +678,27 @@ function renderTopBar() {
   }
 }
 
+function renderActionMeter() {
+  const fill = document.getElementById('integrity-fill');
+  const val = document.getElementById('integrity-val');
+  const combo = document.getElementById('combo-badge');
+  const pct = Math.max(0, Math.min(100, Math.round(state.integrity)));
+  if (fill) {
+    fill.style.width = `${pct}%`;
+    fill.className = `int-fill ${pct > 60 ? 'ok' : pct > 30 ? 'warn' : 'crit'}`;
+  }
+  if (val) val.textContent = `${pct}%`;
+  if (combo) {
+    combo.textContent = `COMBO x${state.combo}`;
+    combo.classList.toggle('hot', state.combo >= 3);
+  }
+}
+
 function renderObjectiveHud() {
   const m = state.mission;
   if (!m || !state.sim) return;
-  document.getElementById('obj-lvl').textContent = `SECTOR ${String(m.num).padStart(2, '0')} / 15`;
+  document.getElementById('obj-lvl').textContent =
+    state.mode === 'arcade' ? `ARCADE WAVE ${state.arcadeWave + 1}` : `SECTOR ${String(m.num).padStart(2, '0')} / 15`;
   document.getElementById('obj-env').textContent = m.env;
   document.getElementById('obj-title').textContent = m.title;
 
@@ -404,15 +714,13 @@ function renderObjectiveHud() {
     .join('');
 
   const cta = document.getElementById('obj-cta');
-  if (allDone) {
+  if (allDone && state.mode === 'campaign') {
     const nextNum = m.num < 15 ? m.num + 1 : 1;
     cta.innerHTML = `
-      <button class="btn-sm btn-emerald" id="cta-next">${m.num < 15 ? `NEXT LEVEL ${nextNum} →` : '🏆 VICTORY BRIEF'}</button>
+      <button class="btn-sm btn-emerald" id="cta-next">${m.num < 15 ? `NEXT SECTOR ${nextNum} →` : '🏆 VICTORY BRIEF'}</button>
       <button class="btn-sm btn-gold" id="cta-quiz">QUIZ (+150 XP)</button>`;
-    document.getElementById('cta-next').onclick = () => m.num < 15 ? loadMission(nextNum, true) : openSolutionModal();
+    document.getElementById('cta-next').onclick = () => (m.num < 15 ? loadMission(nextNum, false) : openSolutionModal());
     document.getElementById('cta-quiz').onclick = () => openQuizModal();
-  } else if (state.save.diff === 'beginner' && m.hints?.[0]) {
-    cta.innerHTML = `<div class="obj-hint">💡 ${esc(m.hints[0])}</div>`;
   } else {
     cta.innerHTML = '';
   }
@@ -424,48 +732,57 @@ function renderAlertBanner() {
   const broken = state.sim.links.findIndex((l) => l.plugged === false);
   const ddosUnblocked = state.mission.ddosAlert && !isFlowSpecShieldUp();
 
-  if (ddosUnblocked) {
+  if (state.carryingCable) {
+    pill.className = 'alert-pill alert-amber';
+    pill.innerHTML = `⚡ LIVE FIBER ATTACHED — JET-BOOST TO THE TARGET ROUTER TO SLAM-PLUG IT!`;
+    pill.onclick = () => world?.handleFiberActionKey();
+  } else if (ddosUnblocked) {
     pill.className = 'alert-pill alert-red';
-    pill.innerHTML = `🚨 RED ALERT: LIVE BGP HIJACK & DDOS SWARM — DEPLOY FLOWSPEC SHIELD!`;
+    pill.innerHTML = `🚨 CODE RED: BLAST DRONES [Q] & DEPLOY 3D FLOWSPEC SHIELD!`;
     pill.onclick = () => setDrawerOpen(true, 'flowspec');
   } else if (broken !== -1) {
     const lk = state.sim.links[broken];
     pill.className = 'alert-pill alert-amber';
-    pill.innerHTML = `⚡ OPTICAL FIBER SEVERED (${esc(lk.label || 'LINK')}) — PRESS [F] OR CLICK TO FIRE TETHER`;
-    pill.onclick = () => world?.triggerTetherRepair(broken);
+    pill.innerHTML = `⚡ FIBER SEVERED (${esc(lk.label || 'LINK')}) — PRESS [F] TO CARRY OR TETHER!`;
+    pill.onclick = () => world?.handleFiberActionKey();
   } else if (state.mission.trace) {
     const tr = state.sim.trace(state.mission.trace.from, state.mission.trace.ip);
     if (tr.reached) {
-      const pathStr = tr.hops.map((h) => h.name).join(' → ');
       pill.className = 'alert-pill alert-emerald';
-      pill.innerHTML = `✦ LIVE PATH ACTIVE: ${esc(pathStr)}`;
+      pill.innerHTML = `✦ LIVE ROUTE: ${esc(tr.hops.map((h) => h.name).join(' → '))}`;
       pill.onclick = null;
     } else {
       pill.className = 'alert-pill alert-cyan';
-      pill.innerHTML = `◈ TARGET ${esc(state.mission.trace.ip)} UNREACHABLE — CONFIGURE BGP ON ROUTER MONOLITHS`;
-      pill.onclick = () => setDrawerOpen(true, 'cli');
+      pill.innerHTML = `◈ BLAST DRONES [Q] OR PRESS [E] TO DEPLOY TACTICAL BGP MODULES`;
+      pill.onclick = () => setDrawerOpen(true, 'tactical');
     }
   } else {
     pill.className = 'alert-pill alert-cyan';
-    pill.innerHTML = `◈ ORBITAL NOC ONLINE · EXPLORE WITH WASD + SHIFT BOOST + SPACE JET-JUMP`;
+    pill.innerHTML = `◈ PRESS [Q] PLASMA BLAST · [E] TACTICAL DECK · JUMP PADS ACTIVE`;
     pill.onclick = null;
   }
 }
 
 function renderDockPrompts() {
   const btnInteract = document.getElementById('dock-interact');
+  const btnPulse = document.getElementById('dock-pulse');
   const btnTether = document.getElementById('dock-tether');
   const btnFs = document.getElementById('dock-flowspec');
 
   const r = state.proxRouter || state.sim?.getRouter(state.selectedRid);
   if (btnInteract && r) {
-    btnInteract.innerHTML = `<kbd>E</kbd> HOLO-CLI: <strong>${esc(r.name)}</strong>`;
+    btnInteract.innerHTML = `<kbd>E</kbd> HACK: <strong>${esc(r.name)}</strong>`;
     btnInteract.classList.toggle('highlight', Boolean(state.proxRouter));
+  }
+  if (btnPulse) {
+    btnPulse.innerHTML = state.droneCount > 0 ? `<kbd>Q</kbd> BLAST (${state.droneCount})` : `<kbd>Q</kbd> EMP PULSE`;
+    btnPulse.classList.toggle('alert-pulse', state.droneCount > 0);
   }
 
   const broken = state.sim?.links.findIndex((l) => l.plugged === false) ?? -1;
   if (btnTether) {
-    btnTether.style.display = broken !== -1 ? 'inline-flex' : 'none';
+    btnTether.style.display = broken !== -1 || state.carryingCable ? 'inline-flex' : 'none';
+    btnTether.innerHTML = state.carryingCable ? `<kbd>F</kbd> SLAM-PLUG FIBER` : `<kbd>F</kbd> TETHER FIBER`;
   }
   if (btnFs) {
     btnFs.style.display = state.mission?.flowSpec ? 'inline-flex' : 'none';
@@ -478,7 +795,6 @@ function renderDrawer() {
   const r = state.sim.getRouter(state.selectedRid) || Object.values(state.sim.routers)[0];
   if (!r) return;
 
-  // Router pills
   const rBar = document.getElementById('drawer-routers');
   rBar.innerHTML = Object.values(state.sim.routers)
     .map((x) => {
@@ -492,40 +808,74 @@ function renderDrawer() {
     b.onclick = () => { sfx.click(); selectRouter(b.dataset.rid, true); };
   });
 
-  // Vendor selector
   const vSel = document.getElementById('drawer-vendor');
   if (vSel) vSel.value = state.vendor;
 
-  // Drawer subtabs
   document.querySelectorAll('.dtab').forEach((t) => {
     t.classList.toggle('active', t.dataset.tab === state.drawerTab);
-    if (t.dataset.tab === 'flowspec') {
-      t.style.display = state.mission?.flowSpec ? 'inline-flex' : 'none';
-    }
+    if (t.dataset.tab === 'flowspec') t.style.display = state.mission?.flowSpec ? 'inline-flex' : 'none';
   });
 
   const body = document.getElementById('drawer-body');
-  if (state.drawerTab === 'cli') {
-    const log = (state.cliLogs[r.id] || []).join('\n');
-    const showGuided = state.save.diff !== 'expert' && state.mission?.guided?.length;
-    const guidedHtml = showGuided
-      ? `<div class="guided-box">
-          <div class="gb-head">⚡ ${state.save.diff === 'beginner' ? 'GUIDED MISSION ACTIONS' : 'FIELD PLAYBOOK'}</div>
-          <div class="gb-list">${state.mission.guided
-            .map((g, i) => `<button class="gb-btn" data-gidx="${i}">${esc(g.label)}</button>`)
-            .join('')}</div>
-        </div>`
-      : '';
+  if (state.drawerTab === 'tactical') {
+    const cards = buildTacticalCardsForMission(state.mission, state.sim, state.save.diff);
+    const cardsHtml = cards
+      .map((c, idx) => {
+        const isDone = c.done || (c.rid && c.cmd && state.executedCmds.has(`${c.rid}:${c.cmd.toLowerCase()}`));
+        return `<button class="tac-card ${isDone ? 'deployed' : ''} ${c.kind === 'shield' ? 'shield-card' : ''}" data-tidx="${idx}">
+          <div class="tc-top">
+            <span class="tc-icon">${c.icon}</span>
+            <span class="tc-title">${esc(c.title)}</span>
+            <span class="tc-badge">${isDone ? '✔ ACTIVE' : c.rid ? `→ ${esc(c.rid)}` : '3D ACTION'}</span>
+          </div>
+          <code class="tc-cmd">${esc(c.cmd)}</code>
+        </button>`;
+      })
+      .join('');
 
+    body.innerHTML = `
+      <div class="tac-intro">
+        <strong>⚡ TACTICAL BGP POWER-MODULES</strong> — Deploy live protocol modules directly into the 3D router hardware, or switch to <b>Pro CLI</b> for a <b>+50% Mastery XP Bonus</b>!
+      </div>
+      <div class="tac-list">${cardsHtml || '<div class="muted">Use Pro CLI tab in Expert mode!</div>'}</div>
+      <div class="brief-box">
+        <strong>📘 WHY IT WORKS (RFC INTEL)</strong>
+        <ul>${(state.mission.rfc || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      </div>`;
+
+    body.querySelectorAll('.tac-card').forEach((btn) => {
+      btn.onclick = () => {
+        const c = cards[Number(btn.dataset.tidx)];
+        if (!c) return;
+        if (c.isDecoy) {
+          state.missionMistakes += 1;
+          sfx.error();
+          showToast('⚠️ TRAP MODULE! That policy hurts routing — check RFC Intel!', 'amber');
+          return;
+        }
+        if (c.openFlowSpec) {
+          sfx.click();
+          state.drawerTab = 'flowspec';
+          renderDrawer();
+          return;
+        }
+        if (c.cableIdx !== undefined) {
+          world?.triggerTetherRepair(c.cableIdx);
+          return;
+        }
+        if (c.cmd) runCommand(c.cmd, c.rid, false);
+      };
+    });
+  } else if (state.drawerTab === 'cli') {
+    const log = (state.cliLogs[r.id] || []).join('\n');
     const quickCmds = [
       'show bgp summary',
       'show bgp ipv4 unicast',
       'show ip route',
       state.mission?.trace ? `traceroute ${state.mission.trace.ip}` : 'show run',
     ];
-
     body.innerHTML = `
-      ${guidedHtml}
+      <div class="cli-bonus-bar">🔥 PRO CLI MODE: Manual commands earn <b>+50% Mastery XP Bonus</b>!</div>
       <div class="quick-cmds">${quickCmds.map((c) => `<button class="qc-btn" data-cmd="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       <pre class="cli-out" id="cli-out">${esc(log)}</pre>
       <form class="cli-form" id="cli-form">
@@ -536,27 +886,13 @@ function renderDrawer() {
 
     const out = document.getElementById('cli-out');
     if (out) out.scrollTop = out.scrollHeight;
-
-    body.querySelectorAll('.qc-btn').forEach((b) => {
-      b.onclick = () => runCommand(b.dataset.cmd);
-    });
-    body.querySelectorAll('.gb-btn').forEach((b) => {
-      b.onclick = () => {
-        const g = state.mission.guided[Number(b.dataset.gidx)];
-        if (!g) return;
-        if (g.cableIdx !== undefined) world?.triggerTetherRepair(g.cableIdx);
-        else if (g.cmd) runCommand(g.cmd, g.rid || state.selectedRid);
-      };
-    });
+    body.querySelectorAll('.qc-btn').forEach((b) => { b.onclick = () => runCommand(b.dataset.cmd, null, false); });
 
     const form = document.getElementById('cli-form');
     const inp = document.getElementById('cli-input');
     form.onsubmit = (e) => {
       e.preventDefault();
-      if (inp.value.trim()) {
-        runCommand(inp.value);
-        inp.value = '';
-      }
+      if (inp.value.trim()) { runCommand(inp.value, null, true); inp.value = ''; }
     };
     inp.onkeydown = (e) => {
       if (e.key === 'ArrowUp' && state.cliHistory.length) {
@@ -602,17 +938,10 @@ function renderDrawer() {
       </div>`)
       .join('');
 
-    body.innerHTML = `
-      <div class="sec-h">BGP PEER FSM SESSIONS</div>${peersHtml}
-      <div class="sec-h">BGP LOC-RIB TABLE</div>${ribHtml}
-      <div class="sec-h">OPTICAL FIBER PATCH PANEL</div>${cablesHtml}`;
-    body.querySelectorAll('[data-cidx]').forEach((b) => {
-      b.onclick = () => world?.triggerTetherRepair(Number(b.dataset.cidx));
-    });
+    body.innerHTML = `<div class="sec-h">BGP PEER FSM SESSIONS</div>${peersHtml}<div class="sec-h">BGP LOC-RIB TABLE</div>${ribHtml}<div class="sec-h">OPTICAL FIBER PATCH PANEL</div>${cablesHtml}`;
+    body.querySelectorAll('[data-cidx]').forEach((b) => { b.onclick = () => world?.triggerTetherRepair(Number(b.dataset.cidx)); });
   } else if (state.drawerTab === 'cfg') {
-    body.innerHTML = `
-      <div class="sec-h">${esc(state.vendor.toUpperCase())} LIVE CONFIGURATION — ${esc(r.name)}</div>
-      <pre class="cli-out cfg-view">${esc(genPlatformConfig(r, state.vendor))}</pre>`;
+    body.innerHTML = `<div class="sec-h">${esc(state.vendor.toUpperCase())} LIVE CONFIGURATION — ${esc(r.name)}</div><pre class="cli-out cfg-view">${esc(genPlatformConfig(r, state.vendor))}</pre>`;
   } else if (state.drawerTab === 'flowspec' && state.mission?.flowSpec) {
     const fs = state.mission.flowSpec;
     const stats = state.fsStats || simFlowSpec(state.fsRules, fs.flows);
@@ -620,7 +949,7 @@ function renderDrawer() {
     body.innerHTML = `
       <div class="fs-card">
         <div class="sec-h">🛡️ RFC 8955 BGP FLOWSPEC SHIELD (SAFI 133)</div>
-        <p class="fs-desc">Deploy surgical L3/L4 FlowSpec filtering to raise the <strong>3D Geodesic Plasma Shield</strong> and vaporize DDoS traffic while keeping legitimate HTTPS 100% online!</p>
+        <p class="fs-desc">Deploy surgical L3/L4 FlowSpec filtering to raise the <strong>3D Geodesic Plasma Shield</strong> and vaporize DDoS traffic while keeping HTTPS 100% online!</p>
         <div class="fs-meters">
           <div class="meter"><span>DDoS Vaporized</span><strong class="${stats.atkPct === 100 ? 'ok' : 'bad'}">${stats.atkPct}%</strong></div>
           <div class="meter"><span>HTTPS Protected</span><strong class="${stats.legPct === 100 ? 'ok' : 'bad'}">${stats.legPct}%</strong></div>
@@ -637,16 +966,11 @@ function renderDrawer() {
           <button class="btn-sm btn-ghost" id="fs-clear">Clear</button>
         </div>
         <div class="sec-h">LIVE TRAFFIC TELEMETRY</div>
-        ${stats.rows
-          .map((row) => `<div class="rib-row ${row.isAttack ? 'atk-row' : 'leg-row'}">
-            <div><strong>${esc(row.label)}</strong> · ${row.gbps} Gbps</div>
-            <div class="rib-meta">Delivered: ${row.delivered} Gbps · <strong>${esc(row.verdict)}</strong></div>
-          </div>`)
-          .join('')}
+        ${stats.rows.map((row) => `<div class="rib-row ${row.isAttack ? 'atk-row' : 'leg-row'}"><div><strong>${esc(row.label)}</strong> · ${row.gbps} Gbps</div><div class="rib-meta">Delivered: ${row.delivered} Gbps · <strong>${esc(row.verdict)}</strong></div></div>`).join('')}
       </div>`;
 
     document.getElementById('fs-deploy').onclick = () => {
-      const rule = {
+      state.fsRules = [{
         match: {
           dstPrefix: document.getElementById('fs-dst').value.trim(),
           ipProto: document.getElementById('fs-proto').value.trim(),
@@ -654,12 +978,11 @@ function renderDrawer() {
           packetLength: document.getElementById('fs-len').value.trim(),
         },
         action: { type: 'discard' },
-      };
-      state.fsRules = [rule];
+      }];
       state.fsStats = simFlowSpec(state.fsRules, fs.flows);
       if (state.fsStats.atkPct === 100 && state.fsStats.legPct === 100) {
         sfx.shield();
-        showToast('🛡️ 3D GEODESIC FLOWSPEC SHIELD ACTIVE — 100% DDOS VAPORIZED!', 'emerald');
+        addXp(220, '🛡️ 3D GEODESIC FLOWSPEC SHIELD ONLINE', null, 'emerald');
       } else {
         sfx.error();
         showToast(`Filter check: DDoS blocked ${state.fsStats.atkPct}%, HTTPS safe ${state.fsStats.legPct}%`, 'amber');
@@ -686,7 +1009,7 @@ function renderDrawer() {
 }
 
 // ============================================================================
-// MODALS: BRIEFING, MISSIONS, QUIZ, LEADERBOARD, AUTH, SETTINGS, SOLUTION
+// MODALS
 // ============================================================================
 
 function openModal(title, html) {
@@ -694,9 +1017,7 @@ function openModal(title, html) {
   document.getElementById('modal-body').innerHTML = html;
   document.getElementById('modal-backdrop').classList.add('open');
 }
-function closeModal() {
-  document.getElementById('modal-backdrop').classList.remove('open');
-}
+function closeModal() { document.getElementById('modal-backdrop').classList.remove('open'); }
 
 function openBriefingModal() {
   const m = state.mission;
@@ -706,29 +1027,30 @@ function openBriefingModal() {
       <p class="brief-story">${esc(m.story)}</p>
       <div class="brief-box"><strong>🎯 MISSION OBJECTIVE</strong><p>${esc(m.scenario)}</p></div>
       <div class="brief-box"><strong>📘 RFC ENGINEERING BRIEF</strong><ul>${m.rfc.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-      <div class="brief-box"><strong>⌨️ QUICK COMMAND REFERENCE</strong><pre class="cli-out small">${esc(m.vendorCheat)}</pre></div>
+      <div class="brief-box"><strong>⌨️ CLI REFERENCE</strong><pre class="cli-out small">${esc(m.vendorCheat)}</pre></div>
       <div class="modal-actions">
-        <button class="btn-lg btn-cyan" id="brief-go">DEPLOY ARIA-7 INTO SECTOR</button>
-        <button class="btn-lg btn-ghost" id="brief-cli">OPEN HOLO-CLI</button>
+        <button class="btn-lg btn-cyan" id="brief-go">DEPLOY ARIA-7</button>
+        <button class="btn-lg btn-ghost" id="brief-cli">OPEN TACTICAL DECK</button>
       </div>
     </div>`
   );
   document.getElementById('brief-go').onclick = () => { sfx.click(); closeModal(); };
-  document.getElementById('brief-cli').onclick = () => { sfx.click(); closeModal(); setDrawerOpen(true, 'cli'); };
+  document.getElementById('brief-cli').onclick = () => { sfx.click(); closeModal(); setDrawerOpen(true, 'tactical'); };
 }
 
-function openSolutionModal() {
+function openSolutionModal(elapsedSec = 45) {
   const m = state.mission;
   const nextNum = m.num < 15 ? m.num + 1 : 1;
+  const stars = state.missionMistakes === 0 && elapsedSec < 95 ? '★★★' : state.missionMistakes <= 1 ? '★★☆' : '★☆☆';
   openModal(
-    `🏆 SECTOR ${String(m.num).padStart(2, '0')} CLEARED!`,
+    `🏆 SECTOR ${String(m.num).padStart(2, '0')} CLEARED · ${stars}`,
     `<div class="brief-grid">
-      <div class="victory-banner">UNLOCKED: <strong>${esc(m.unlock)}</strong></div>
-      <div class="brief-box"><strong>✅ ENGINEERING EXPLANATION</strong><p>${esc(m.explain)}</p></div>
+      <div class="victory-banner">RATING: <strong>${stars}</strong> · TIME: <strong>${elapsedSec}s</strong> · UNLOCKED: <strong>${esc(m.unlock)}</strong></div>
+      <div class="brief-box"><strong>✅ ENGINEERING BREAKDOWN</strong><p>${esc(m.explain)}</p></div>
       <div class="modal-actions">
-        <button class="btn-lg btn-gold" id="sol-quiz">TAKE LEVEL QUIZ (+150 XP)</button>
-        <button class="btn-lg btn-emerald" id="sol-next">${m.num < 15 ? `LAUNCH LEVEL ${nextNum} →` : 'VIEW GLOBAL LEADERBOARD'}</button>
-        <button class="btn-lg btn-ghost" id="sol-stay">KEEP EXPLORING 3D</button>
+        <button class="btn-lg btn-gold" id="sol-quiz">QUIZ CHALLENGE (+150 XP)</button>
+        <button class="btn-lg btn-emerald" id="sol-next">${m.num < 15 ? `NEXT SECTOR ${nextNum} →` : '🏆 GLOBAL LEADERBOARD'}</button>
+        <button class="btn-lg btn-ghost" id="sol-stay">KEEP EXPLORING</button>
       </div>
     </div>`
   );
@@ -736,38 +1058,30 @@ function openSolutionModal() {
   document.getElementById('sol-next').onclick = () => {
     sfx.click();
     closeModal();
-    if (m.num < 15) loadMission(nextNum, true);
+    if (m.num < 15) loadMission(nextNum, false);
     else openLeaderboardModal();
   };
   document.getElementById('sol-stay').onclick = () => { sfx.click(); closeModal(); };
 }
 
 function openMissionsModal() {
-  const certsHtml = CERTS.map((c) => {
-    const unlocked = c.fn(state.save);
-    return `<div class="cert-chip ${unlocked ? 'unlocked' : ''}">${c.icon} ${esc(c.name)}</div>`;
-  }).join('');
-
+  const certsHtml = CERTS.map((c) => `<div class="cert-chip ${c.fn(state.save) ? 'unlocked' : ''}">${c.icon} ${esc(c.name)}</div>`).join('');
   const cardsHtml = MISSIONS.map((m) => {
     const cleared = state.save.done.includes(m.num);
-    const active = m.num === state.mission.num;
+    const active = state.mode === 'campaign' && m.num === state.mission.num;
     return `<button class="mission-card ${cleared ? 'cleared' : ''} ${active ? 'active' : ''}" data-mnum="${m.num}">
       <div class="mc-top"><span>LVL ${String(m.num).padStart(2, '0')}</span><span>${cleared ? '✔ CLEARED' : `+${m.xp} XP`}</span></div>
       <div class="mc-title">${esc(m.title)}</div>
       <div class="mc-env">${esc(m.env)}</div>
     </button>`;
   }).join('');
-
-  openModal(
-    'CAMPAIGN SECTORS (15 LEVELS) & CERTIFICATIONS',
-    `<div class="certs-row">${certsHtml}</div><div class="missions-grid">${cardsHtml}</div>`
-  );
+  openModal('CAMPAIGN SECTORS (15 LEVELS) & CERTIFICATIONS', `<div class="certs-row">${certsHtml}</div><div class="missions-grid">${cardsHtml}</div>`);
   document.querySelectorAll('.mission-card').forEach((b) => {
     b.onclick = () => {
       sfx.click();
       closeModal();
       document.getElementById('main-menu')?.classList.remove('open');
-      loadMission(Number(b.dataset.mnum), true);
+      loadMission(Number(b.dataset.mnum), false);
     };
   });
 }
@@ -775,46 +1089,31 @@ function openMissionsModal() {
 function openQuizModal() {
   const m = state.mission;
   const renderQ = () => {
-    const html = m.quiz
-      .map((q, qi) => {
-        const key = `${m.num}-${qi}`;
-        const picked = state.save.quizAns[key];
-        const answered = picked !== undefined;
-        return `<div class="quiz-q">
-          <div class="qq-title">Q${qi + 1}. ${esc(q.q)}</div>
-          <div class="qq-opts">${q.opts
-            .map((opt, oi) => {
-              let cls = 'q-opt';
-              if (answered) {
-                if (oi === q.ans) cls += ' correct';
-                else if (oi === picked) cls += ' wrong';
-              }
-              return `<button class="${cls}" data-qi="${qi}" data-oi="${oi}" ${answered ? 'disabled' : ''}>${esc(opt)}</button>`;
-            })
-            .join('')}</div>
-          ${answered ? `<div class="qq-exp">${picked === q.ans ? '✅ Correct!' : '❌ Review:'} ${esc(q.exp)}</div>` : ''}
-        </div>`;
-      })
-      .join('');
-    openModal(`KNOWLEDGE ASSESSMENT · LEVEL ${m.num} (${m.title})`, `<div class="quiz-wrap">${html}</div>`);
+    const html = m.quiz.map((q, qi) => {
+      const key = `${m.num}-${qi}`;
+      const picked = state.save.quizAns[key];
+      const answered = picked !== undefined;
+      return `<div class="quiz-q">
+        <div class="qq-title">Q${qi + 1}. ${esc(q.q)}</div>
+        <div class="qq-opts">${q.opts.map((opt, oi) => {
+          let cls = 'q-opt';
+          if (answered) { if (oi === q.ans) cls += ' correct'; else if (oi === picked) cls += ' wrong'; }
+          return `<button class="${cls}" data-qi="${qi}" data-oi="${oi}" ${answered ? 'disabled' : ''}>${esc(opt)}</button>`;
+        }).join('')}</div>
+        ${answered ? `<div class="qq-exp">${picked === q.ans ? '✅ Correct!' : '❌ Review:'} ${esc(q.exp)}</div>` : ''}
+      </div>`;
+    }).join('');
+    openModal(`KNOWLEDGE ASSESSMENT · LEVEL ${m.num}`, `<div class="quiz-wrap">${html}</div>`);
     document.querySelectorAll('.q-opt').forEach((btn) => {
       btn.onclick = () => {
-        const qi = Number(btn.dataset.qi);
-        const oi = Number(btn.dataset.oi);
+        const qi = Number(btn.dataset.qi), oi = Number(btn.dataset.oi);
         const key = `${m.num}-${qi}`;
         state.save.quizAns[key] = oi;
         if (oi === m.quiz[qi].ans) {
           sfx.core();
-          if (!state.save.quizDone[key]) {
-            state.save.quizDone[key] = true;
-            state.save.score += 50;
-            showToast('✔ Correct! +50 XP', 'emerald');
-          }
-        } else {
-          sfx.error();
-        }
+          if (!state.save.quizDone[key]) { state.save.quizDone[key] = true; addXp(50, '✔ QUIZ ANSWER CORRECT', null, 'emerald'); }
+        } else sfx.error();
         scheduleCloudSync();
-        renderTopBar();
         renderQ();
       };
     });
@@ -823,40 +1122,25 @@ function openQuizModal() {
 }
 
 async function openLeaderboardModal() {
-  openModal('🏆 GLOBAL AUTONOMOUS ENGINEER LEADERBOARD', '<div class="muted">Syncing live planetary telemetry...</div>');
+  openModal('🏆 GLOBAL AUTONOMOUS ENGINEER LEADERBOARD', '<div class="muted">Syncing live telemetry...</div>');
   try {
     const res = await fetch('/api/leaderboard');
     const data = await res.json();
-    const rows = (data.entries || [])
-      .map((e, i) => {
-        const isMe = state.user && state.user.id === e.id;
-        return `<tr class="${isMe ? 'me-row' : ''}">
-          <td>#${i + 1}</td>
-          <td><strong>${esc(e.name)}</strong> <small>@${esc(e.username)}</small></td>
-          <td>${esc(e.cert)}</td>
-          <td>${e.missions}/15</td>
-          <td>${e.quizzes}/45</td>
-          <td class="xp-col">${Number(e.score).toLocaleString()} XP</td>
-        </tr>`;
-      })
-      .join('');
-
+    const rows = (data.entries || []).map((e, i) => `
+      <tr class="${state.user && state.user.id === e.id ? 'me-row' : ''}">
+        <td>#${i + 1}</td>
+        <td><strong>${esc(e.name)}</strong> <small>@${esc(e.username)}</small></td>
+        <td>${esc(e.cert)}</td>
+        <td>${e.missions}/15</td>
+        <td>${e.quizzes}/45</td>
+        <td class="xp-col">${Number(e.score).toLocaleString()} XP</td>
+      </tr>`).join('');
     const cta = !state.user
-      ? `<div class="lb-cta">Playing as Guest — <button class="btn-sm btn-cyan" id="lb-join">Create Account / Sign In</button> to claim your spot on the real global leaderboard!</div>`
-      : `<div class="lb-cta ok">Signed in as <strong>${esc(state.user.displayName)}</strong> (@${esc(state.user.username)}) — your XP & cleared missions auto-sync live!</div>`;
-
-    openModal(
-      `🏆 GLOBAL LEADERBOARD (${data.stats?.totalEngineers || 0} ENGINEERS)`,
-      `${cta}
-      <div class="lb-table-wrap">
-        <table class="lb-table">
-          <thead><tr><th>Rank</th><th>Engineer</th><th>Certification</th><th>Levels</th><th>Quiz</th><th>Score</th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" class="muted">No engineers registered yet — create an account to claim #1!</td></tr>'}</tbody>
-        </table>
-      </div>`
-    );
-    const joinBtn = document.getElementById('lb-join');
-    if (joinBtn) joinBtn.onclick = () => openAuthModal('register');
+      ? `<div class="lb-cta">Playing as Guest — <button class="btn-sm btn-cyan" id="lb-join">Create Account / Sign In</button> to claim your rank on the live global leaderboard!</div>`
+      : `<div class="lb-cta ok">Signed in as <strong>${esc(state.user.displayName)}</strong> (@${esc(state.user.username)}) — XP & progress auto-sync live!</div>`;
+    openModal(`🏆 GLOBAL LEADERBOARD (${data.stats?.totalEngineers || 0} ENGINEERS)`, `${cta}<div class="lb-table-wrap"><table class="lb-table"><thead><tr><th>Rank</th><th>Engineer</th><th>Certification</th><th>Levels</th><th>Quiz</th><th>Score</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No engineers yet — sign up to claim #1!</td></tr>'}</tbody></table></div>`);
+    const jb = document.getElementById('lb-join');
+    if (jb) jb.onclick = () => openAuthModal('register');
   } catch {
     openModal('🏆 GLOBAL LEADERBOARD', '<div class="muted">Unable to reach leaderboard API right now.</div>');
   }
@@ -866,17 +1150,7 @@ function openAuthModal(mode = 'login') {
   if (state.user) {
     openModal(
       'ENGINEER PROFILE',
-      `<div class="auth-box">
-        <div class="profile-card">
-          <div class="pc-name">${esc(state.user.displayName)}</div>
-          <div class="pc-sub">@${esc(state.user.username)} · ${esc(state.user.cert)}</div>
-          <div class="pc-stats"><span>${state.save.score.toLocaleString()} XP</span><span>${state.save.done.length}/15 Levels</span></div>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-lg btn-cyan" id="auth-lb">VIEW LEADERBOARD</button>
-          <button class="btn-lg btn-ghost" id="auth-logout">SIGN OUT</button>
-        </div>
-      </div>`
+      `<div class="auth-box"><div class="profile-card"><div class="pc-name">${esc(state.user.displayName)}</div><div class="pc-sub">@${esc(state.user.username)} · ${esc(state.user.cert)}</div><div class="pc-stats"><span>${state.save.score.toLocaleString()} XP</span><span>${state.save.done.length}/15 Levels</span></div></div><div class="modal-actions"><button class="btn-lg btn-cyan" id="auth-lb">LEADERBOARD</button><button class="btn-lg btn-ghost" id="auth-logout">SIGN OUT</button></div></div>`
     );
     document.getElementById('auth-lb').onclick = () => openLeaderboardModal();
     document.getElementById('auth-logout').onclick = async () => {
@@ -884,25 +1158,21 @@ function openAuthModal(mode = 'login') {
       state.user = null;
       renderTopBar();
       closeModal();
-      showToast('Signed out (Guest progress preserved locally)', 'cyan');
+      showToast('Signed out', 'cyan');
     };
     return;
   }
-
   const isReg = mode === 'register';
   openModal(
     isReg ? 'CREATE ENGINEER ACCOUNT' : 'ENGINEER SIGN IN',
     `<div class="auth-box">
-      <div class="auth-tabs">
-        <button class="atab ${!isReg ? 'active' : ''}" id="tab-login">Sign In</button>
-        <button class="atab ${isReg ? 'active' : ''}" id="tab-reg">Create Account</button>
-      </div>
+      <div class="auth-tabs"><button class="atab ${!isReg ? 'active' : ''}" id="tab-login">Sign In</button><button class="atab ${isReg ? 'active' : ''}" id="tab-reg">Create Account</button></div>
       <form id="auth-form" class="auth-form">
-        <label>Username<input id="a-user" required minlength="3" maxlength="24" placeholder="e.g. bgp_master" /></label>
-        ${isReg ? '<label>Callsign / Display Name<input id="a-name" maxlength="28" placeholder="e.g. Capt. ARIA" /></label>' : ''}
+        <label>Username<input id="a-user" required minlength="3" maxlength="24" placeholder="e.g. bgp_ace" /></label>
+        ${isReg ? '<label>Callsign / Display Name<input id="a-name" maxlength="28" placeholder="e.g. Cmdr. ARIA" /></label>' : ''}
         <label>Password<input id="a-pass" type="password" required minlength="4" placeholder="••••••••" /></label>
         <div id="auth-err" class="auth-err"></div>
-        <button type="submit" class="btn-lg btn-cyan">${isReg ? 'CREATE ACCOUNT & SYNC SCORE' : 'SIGN IN TO ORBITAL NOC'}</button>
+        <button type="submit" class="btn-lg btn-cyan">${isReg ? 'CREATE ACCOUNT & SYNC SCORE' : 'SIGN IN'}</button>
       </form>
     </div>`
   );
@@ -915,7 +1185,6 @@ function openAuthModal(mode = 'login') {
     const displayName = document.getElementById('a-name')?.value.trim() || username;
     const errEl = document.getElementById('auth-err');
     errEl.textContent = '';
-
     try {
       const res = await fetch(isReg ? '/api/auth/register' : '/api/auth/login', {
         method: 'POST',
@@ -923,11 +1192,7 @@ function openAuthModal(mode = 'login') {
         body: JSON.stringify(isReg ? { username, password, displayName, initialProgress: state.save } : { username, password }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        errEl.textContent = data.error || 'Authentication failed.';
-        sfx.error();
-        return;
-      }
+      if (!res.ok) { errEl.textContent = data.error || 'Authentication failed.'; sfx.error(); return; }
       state.user = data.user;
       state.save = {
         diff: data.user.diff || state.save.diff,
@@ -943,9 +1208,7 @@ function openAuthModal(mode = 'login') {
       sfx.victory();
       closeModal();
       showToast(`Welcome aboard, ${state.user.displayName}!`, 'emerald');
-    } catch {
-      errEl.textContent = 'Network error reaching server.';
-    }
+    } catch { errEl.textContent = 'Network error.'; }
   };
 }
 
@@ -953,64 +1216,29 @@ function openSettingsModal() {
   openModal(
     '⚙️ GRAPHICS, CAMERA & SYSTEM SETTINGS',
     `<div class="settings-box">
-      <div class="set-row">
-        <span>UnrealBloom Glow Intensity</span>
-        <input id="set-bloom" type="range" min="0" max="1.4" step="0.05" value="${world?.bloomStrength ?? 0.72}" />
-      </div>
-      <div class="set-row">
-        <span>Camera Perspective</span>
-        <div class="seg-btns">
-          <button class="btn-sm btn-ghost" data-cam="3rd">3rd Person</button>
-          <button class="btn-sm btn-ghost" data-cam="1st">1st Visor</button>
-          <button class="btn-sm btn-ghost" data-cam="orbital">Orbital</button>
-        </div>
-      </div>
-      <div class="set-row">
-        <span>Difficulty Mode</span>
-        <div class="seg-btns">
-          <button class="btn-sm ${state.save.diff === 'beginner' ? 'btn-cyan' : 'btn-ghost'}" data-diff="beginner">Beginner</button>
-          <button class="btn-sm ${state.save.diff === 'professional' ? 'btn-cyan' : 'btn-ghost'}" data-diff="professional">Pro</button>
-          <button class="btn-sm ${state.save.diff === 'expert' ? 'btn-cyan' : 'btn-ghost'}" data-diff="expert">Expert</button>
-        </div>
-      </div>
-      <div class="set-row">
-        <span>Sci-Fi Audio Synthesizer</span>
-        <button class="btn-sm btn-cyan" id="set-audio">${sfx.enabled ? '🔊 ENABLED' : '🔇 MUTED'}</button>
-      </div>
-      <div class="modal-actions">
-        <button class="btn-lg btn-ghost" id="set-reset">RESET CURRENT LEVEL</button>
-        <button class="btn-lg btn-cyan" id="set-menu">MAIN MENU</button>
-      </div>
+      <div class="set-row"><span>UnrealBloom Glow Intensity</span><input id="set-bloom" type="range" min="0" max="1.2" step="0.05" value="${world?.bloomStrength ?? 0.42}" /></div>
+      <div class="set-row"><span>Camera Perspective</span><div class="seg-btns"><button class="btn-sm btn-ghost" data-cam="3rd">3rd Person</button><button class="btn-sm btn-ghost" data-cam="1st">1st Visor</button><button class="btn-sm btn-ghost" data-cam="orbital">Orbital</button></div></div>
+      <div class="set-row"><span>Difficulty Mode</span><div class="seg-btns"><button class="btn-sm ${state.save.diff === 'beginner' ? 'btn-cyan' : 'btn-ghost'}" data-diff="beginner">Beginner</button><button class="btn-sm ${state.save.diff === 'professional' ? 'btn-cyan' : 'btn-ghost'}" data-diff="professional">Pro</button><button class="btn-sm ${state.save.diff === 'expert' ? 'btn-cyan' : 'btn-ghost'}" data-diff="expert">Expert</button></div></div>
+      <div class="set-row"><span>Sci-Fi Audio Synthesizer</span><button class="btn-sm btn-cyan" id="set-audio">${sfx.enabled ? '🔊 ENABLED' : '🔇 MUTED'}</button></div>
+      <div class="modal-actions"><button class="btn-lg btn-ghost" id="set-reset">RESET LEVEL</button><button class="btn-lg btn-cyan" id="set-menu">MAIN MENU</button></div>
     </div>`
   );
   document.getElementById('set-bloom').oninput = (e) => world?.setBloomStrength(Number(e.target.value));
   document.querySelectorAll('[data-cam]').forEach((b) => { b.onclick = () => world?.cycleCamera(b.dataset.cam); });
   document.querySelectorAll('[data-diff]').forEach((b) => {
-    b.onclick = () => {
-      state.save.diff = b.dataset.diff;
-      scheduleCloudSync();
-      renderAll();
-      startMissionTimer();
-      openSettingsModal();
-    };
+    b.onclick = () => { state.save.diff = b.dataset.diff; scheduleCloudSync(); renderAll(); startMissionTimer(); openSettingsModal(); };
   });
-  document.getElementById('set-audio').onclick = () => {
-    sfx.enabled = !sfx.enabled;
-    document.getElementById('btn-audio').textContent = sfx.enabled ? '🔊' : '🔇';
-    openSettingsModal();
-  };
-  document.getElementById('set-reset').onclick = () => { closeModal(); loadMission(state.mission.num, false); };
+  document.getElementById('set-audio').onclick = () => { sfx.enabled = !sfx.enabled; document.getElementById('btn-audio').textContent = sfx.enabled ? '🔊' : '🔇'; openSettingsModal(); };
+  document.getElementById('set-reset').onclick = () => { closeModal(); if (state.mode === 'arcade') startArcadeWave(0); else loadMission(state.mission.num, false); };
   document.getElementById('set-menu').onclick = () => { closeModal(); document.getElementById('main-menu').classList.add('open'); };
 }
 
 // ============================================================================
-// BOOTSTRAP & GLOBAL UI EVENT WIRING
+// BOOTSTRAP
 // ============================================================================
 
 async function boot() {
   initWorld();
-
-  // Check active server auth session
   try {
     const res = await fetch('/api/auth/me');
     if (res.ok) {
@@ -1032,7 +1260,6 @@ async function boot() {
 
   loadMission(state.save.curNum || 1, false);
 
-  // Main Menu buttons
   document.querySelectorAll('.diff-pill').forEach((p) => {
     p.classList.toggle('active', p.dataset.diff === state.save.diff);
     p.onclick = () => {
@@ -1047,57 +1274,42 @@ async function boot() {
     sfx.victory();
     document.getElementById('main-menu').classList.remove('open');
     loadMission(state.save.curNum || 1, false);
-    showToast('🚀 ARIA-7 DEPLOYED · WASD Move · Shift Boost · Space Jump · [E] Hack Router · [F] Tether Fiber', 'cyan');
+    showToast('🚀 ARIA-7 LIVE · [Q] Blast Drones · [F] Carry/Tether Fiber · [E] Tactical BGP Deck · Jump Pads Active!', 'cyan');
+  };
+  document.getElementById('menu-arcade').onclick = () => {
+    sfx.purge();
+    document.getElementById('main-menu').classList.remove('open');
+    startArcadeWave(0);
   };
   document.getElementById('menu-missions').onclick = () => { sfx.click(); openMissionsModal(); };
   document.getElementById('menu-leaderboard').onclick = () => { sfx.click(); openLeaderboardModal(); };
   document.getElementById('menu-account').onclick = () => { sfx.click(); openAuthModal('login'); };
 
-  // HUD Top Bar
   document.getElementById('btn-cam').onclick = () => { sfx.click(); world?.cycleCamera(); };
-  document.getElementById('btn-audio').onclick = (e) => {
-    sfx.enabled = !sfx.enabled;
-    e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇';
-  };
+  document.getElementById('btn-audio').onclick = (e) => { sfx.enabled = !sfx.enabled; e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇'; };
   document.getElementById('btn-account').onclick = () => { sfx.click(); openAuthModal('login'); };
   document.getElementById('btn-settings').onclick = () => { sfx.click(); openSettingsModal(); };
 
-  // Bottom Action Dock
+  document.getElementById('dock-pulse').onclick = () => world?.firePlasmaPulse();
   document.getElementById('dock-interact').onclick = () => {
     sfx.click();
-    const target = state.proxRouter?.id || state.selectedRid;
-    selectRouter(target, true);
+    selectRouter(state.proxRouter?.id || state.selectedRid, true);
   };
-  document.getElementById('dock-tether').onclick = () => {
-    const idx = state.sim?.links.findIndex((l) => l.plugged === false);
-    if (idx !== -1) world?.triggerTetherRepair(idx);
-  };
+  document.getElementById('dock-tether').onclick = () => world?.handleFiberActionKey();
   document.getElementById('dock-flowspec').onclick = () => { sfx.click(); setDrawerOpen(true, 'flowspec'); };
-  document.getElementById('dock-brief').onclick = () => { sfx.click(); openBriefingModal(); };
+  document.getElementById('dock-arcade').onclick = () => { sfx.purge(); startArcadeWave(0); };
   document.getElementById('dock-missions').onclick = () => { sfx.click(); openMissionsModal(); };
   document.getElementById('dock-quiz').onclick = () => { sfx.click(); openQuizModal(); };
   document.getElementById('dock-lb').onclick = () => { sfx.click(); openLeaderboardModal(); };
 
-  // Holo-Drawer controls
   document.getElementById('drawer-close').onclick = () => { sfx.click(); setDrawerOpen(false); };
-  document.getElementById('drawer-vendor').onchange = (e) => {
-    state.vendor = e.target.value;
-    sfx.click();
-    renderDrawer();
-  };
+  document.getElementById('drawer-vendor').onchange = (e) => { state.vendor = e.target.value; sfx.click(); renderDrawer(); };
   document.querySelectorAll('.dtab').forEach((t) => {
-    t.onclick = () => {
-      sfx.click();
-      state.drawerTab = t.dataset.tab;
-      renderDrawer();
-    };
+    t.onclick = () => { sfx.click(); state.drawerTab = t.dataset.tab; renderDrawer(); };
   });
 
-  // Modal close
   document.getElementById('modal-close').onclick = closeModal;
-  document.getElementById('modal-backdrop').onclick = (e) => {
-    if (e.target.id === 'modal-backdrop') closeModal();
-  };
+  document.getElementById('modal-backdrop').onclick = (e) => { if (e.target.id === 'modal-backdrop') closeModal(); };
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (document.getElementById('modal-backdrop').classList.contains('open')) closeModal();
