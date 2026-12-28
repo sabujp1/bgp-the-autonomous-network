@@ -269,11 +269,11 @@ export class SciFiWorld {
     this.mission = null;
     this.selectedRid = null;
     this.flowSpecActive = false;
-    this.bloomStrength = 0.72;
+    this.bloomStrength = 0.42;
     this.camMode = '3rd'; // '3rd' | '1st' | 'orbital'
-    this.orbitYaw = 0.28;
-    this.orbitPitch = 0.44;
-    this.orbitDist = 13.5;
+    this.orbitYaw = 0.24;
+    this.orbitPitch = 0.31;
+    this.orbitDist = 14.2;
     this.orbitalZoom = 29;
     this.dragging = false;
     this.dragMoved = false;
@@ -318,13 +318,13 @@ export class SciFiWorld {
 
   initRenderer() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x030711);
-    this.scene.fog = new THREE.FogExp2(0x040914, 0.0115);
+    this.scene.background = new THREE.Color(0x02060f);
+    this.scene.fog = new THREE.FogExp2(0x030814, 0.0085);
 
     const w = window.innerWidth;
     const h = window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(54, w / h, 0.15, 280);
-    this.camera.position.set(0, 12, 22);
+    this.camera = new THREE.PerspectiveCamera(52, w / h, 0.15, 280);
+    this.camera.position.set(0, 10, 22);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -334,30 +334,30 @@ export class SciFiWorld {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 0.98;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // Metallic PBR IBL reflections
+    // Metallic PBR IBL reflections (balanced so brushed metal stays deep & crisp)
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       this.scene.environment = envTex;
-      this.scene.environmentIntensity = 0.65;
+      this.scene.environmentIntensity = 0.32;
       pmrem.dispose();
     } catch {
       // Fallback safely if PMREM unsupported
     }
 
-    // UnrealBloom post-processing pipeline
+    // UnrealBloom post-processing pipeline (high threshold so ONLY neon emissives bloom!)
     try {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(w, h),
         this.bloomStrength,
-        0.55,
-        0.34
+        0.42,
+        0.88
       );
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
@@ -373,11 +373,11 @@ export class SciFiWorld {
 
   initEnvironment() {
     // 1. Cinematic Aerospace Lighting
-    const hemi = new THREE.HemisphereLight(0x6ecbff, 0x0a1324, 0.9);
+    const hemi = new THREE.HemisphereLight(0x52a8e8, 0x07101f, 0.65);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xdbf4ff, 1.75);
-    sun.position.set(18, 30, 16);
+    const sun = new THREE.DirectionalLight(0xcbe8ff, 1.15);
+    sun.position.set(18, 28, 16);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -26;
@@ -387,7 +387,7 @@ export class SciFiWorld {
     sun.shadow.bias = -0.0004;
     this.scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0x0ea5e9, 0.95);
+    const rim = new THREE.DirectionalLight(0x0ea5e9, 0.72);
     rim.position.set(-22, 12, -18);
     this.scene.add(rim);
 
@@ -478,8 +478,8 @@ export class SciFiWorld {
       new THREE.MeshStandardMaterial({
         map: deckMap,
         roughnessMap: deckRough,
-        roughness: 0.42,
-        metalness: 0.78,
+        roughness: 0.62,
+        metalness: 0.62,
       })
     );
     deckMesh.position.y = -0.45;
@@ -494,8 +494,8 @@ export class SciFiWorld {
       new THREE.MeshStandardMaterial({
         color: 0x00e5ff,
         emissive: 0x00e5ff,
-        emissiveIntensity: 2.1,
-        roughness: 0.2,
+        emissiveIntensity: 1.45,
+        roughness: 0.25,
         metalness: 0.8,
       })
     );
@@ -518,11 +518,11 @@ export class SciFiWorld {
 
     // 4 Corner Orbital Telemetry Pylons with Rotating Holo Rings
     this.pylonRings = [];
-    const pylonMat = new THREE.MeshStandardMaterial({ color: 0x16243a, metalness: 0.85, roughness: 0.3 });
+    const pylonMat = new THREE.MeshStandardMaterial({ color: 0x16243a, metalness: 0.85, roughness: 0.35 });
     const pylonGlowMat = new THREE.MeshStandardMaterial({
       color: 0x00e5ff,
       emissive: 0x00e5ff,
-      emissiveIntensity: 2.0,
+      emissiveIntensity: 1.4,
     });
     for (let i = 0; i < 4; i++) {
       const ang = (Math.PI / 2) * i + Math.PI / 4;
@@ -584,23 +584,23 @@ export class SciFiWorld {
   }
 
   initPlayer() {
-    // Sculpted Articulated Sci-Fi Exo-Suit Engineer: ARIA-7
+    // Sculpted Articulated Sci-Fi Exo-Suit Engineer: ARIA-7 (High-Contrast Gunmetal & Titanium)
     const g = new THREE.Group();
     const armorMat = new THREE.MeshStandardMaterial({
-      color: 0xdbeafe,
-      metalness: 0.75,
-      roughness: 0.22,
+      color: 0x6b93bd,
+      metalness: 0.65,
+      roughness: 0.36,
     });
     const darkJointMat = new THREE.MeshStandardMaterial({
-      color: 0x111d30,
-      metalness: 0.85,
-      roughness: 0.35,
+      color: 0x0e1829,
+      metalness: 0.8,
+      roughness: 0.42,
     });
     const cyanGlowMat = new THREE.MeshStandardMaterial({
       color: 0x00f0ff,
       emissive: 0x00e5ff,
-      emissiveIntensity: 2.8,
-      roughness: 0.1,
+      emissiveIntensity: 1.75,
+      roughness: 0.15,
     });
 
     // Legs (pivoted at hip)
